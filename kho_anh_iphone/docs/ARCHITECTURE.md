@@ -9,7 +9,9 @@ changes anything on it, and every download passes `ICDeleteAfterSuccessfulDownlo
 | File | Role |
 |------|------|
 | `device.rs` | `PhoneSource`: the trait between the engine and a device (list devices, list items, download one) |
-| `macos/` | `ImageCaptureSource`, the real `PhoneSource`; `other_os.rs` is the "not supported" stand-in |
+| `macos/` | `ImageCaptureSource` on macOS (`ImageCaptureCore`) |
+| `windows/` | `ImageCaptureSource` on Windows (WPD COM, read-only `GENERIC_READ`, skips `WPDBusEnum` drives) |
+| `other_os.rs` | "not supported" stand-in for other platforms |
 | `model.rs` | Plain data; `PhoneDevice`, `ImportPlan`, `ImportStatus`, `ImportRecord` serialize as the API contract |
 | `library.rs` | `LibraryIndex`: the caller's "do we have this?" lookups; `MemoryLibraryIndex` |
 | `group.rs` | Files that travel together: same folder and stem (Live Photo, RAW + JPEG), device-reported sidecars |

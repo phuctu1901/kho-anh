@@ -8,7 +8,8 @@
 use std::path::PathBuf;
 
 use kho_anh_ml::{
-    Clip, DEFAULT_MAX_DISTANCE, FaceAnalyzer, FaceAssignment, ModelStore, RgbImage, cluster_faces, cosine_similarity,
+    Backend, Clip, DEFAULT_MAX_DISTANCE, FaceAnalyzer, FaceAssignment, ModelStore, RgbImage, cluster_faces,
+    cosine_similarity,
 };
 
 struct Decoded {
@@ -139,4 +140,76 @@ fn faces_are_detected_and_the_same_person_matches() {
         cluster_faces(&[obama_2, merkel], &people, DEFAULT_MAX_DISTANCE, 3),
         [FaceAssignment::Existing(1), FaceAssignment::Unassigned]
     );
+}
+
+#[cfg_attr(not(kho_anh_ml_models), ignore = "set KHO_ANH_ML_MODELS to the model directory")]
+#[expect(clippy::print_stdout, reason = "diagnostic timing in manual real-model test")]
+#[test]
+fn default_backend_matches_cpu_with_separate_cache_dir() {
+    let cache = std::env::temp_dir().join(format!("kho_anh_ml_cache_{}", std::process::id()));
+    let store = ModelStore::new(models_dir()).with_cache_dir(&cache);
+    let missing = store.missing_files();
+    assert!(missing.is_empty(), "missing models: {missing:?}");
+
+    let (width, height) = (320_u32, 240_u32);
+    let mut rgb_a = Vec::with_capacity((width * height * 3) as usize);
+    let mut rgb_b = Vec::with_capacity((width * height * 3) as usize);
+    for y in 0..height {
+        for x in 0..width {
+            rgb_a.extend_from_slice(&[(x % 256) as u8, (y % 256) as u8, ((x + y) % 256) as u8]);
+            rgb_b.extend_from_slice(&[255 - (x % 256) as u8, ((x * 3) % 256) as u8, (y % 200) as u8]);
+        }
+    }
+    let img_a = RgbImage {
+        width,
+        height,
+        data: &rgb_a,
+    };
+    let img_b = RgbImage {
+        width,
+        height,
+        data: &rgb_b,
+    };
+
+    let t0 = std::time::Instant::now();
+    let clip_hw = Clip::load_with(&store, Backend::default()).unwrap();
+    clip_hw.load_image_model().unwrap();
+    let clip_load_ms = t0.elapsed().as_millis();
+    let clip_cpu = Clip::load_with(&store, Backend::Cpu).unwrap();
+    for query in ["bãi biển trên đảo Phú Quốc", "bai bien phu quoc", "nhóm bạn chụp ảnh"] {
+        let hw_t = clip_hw.embed_text(query).unwrap();
+        let cpu_t = clip_cpu.embed_text(query).unwrap();
+        let sim = cosine_similarity(&hw_t, &cpu_t);
+        assert!(sim > 0.9999, "text cosine {sim} for {query:?}");
+    }
+
+    let t_hw = std::time::Instant::now();
+    let hw_batch = clip_hw.embed_images(&[img_a, img_b]).unwrap();
+    let hw_img_ms = t_hw.elapsed().as_millis();
+    let t_cpu = std::time::Instant::now();
+    let cpu_batch = clip_cpu.embed_images(&[img_a, img_b]).unwrap();
+    let cpu_img_ms = t_cpu.elapsed().as_millis();
+    for (idx, (hw, cpu)) in hw_batch.iter().zip(&cpu_batch).enumerate() {
+        let sim = cosine_similarity(hw, cpu);
+        println!(
+            "CLIP image {idx} {:?} vs CPU cosine={sim:.6} (load={clip_load_ms}ms, hw={hw_img_ms}ms, cpu={cpu_img_ms}ms)",
+            Backend::default()
+        );
+        assert!(sim > 0.999, "CLIP image {idx} default vs CPU cosine {sim}");
+    }
+
+    let t_f = std::time::Instant::now();
+    let faces_hw = FaceAnalyzer::load_with(&store, Backend::default()).unwrap();
+    let faces_load_ms = t_f.elapsed().as_millis();
+    let faces_cpu = FaceAnalyzer::load_with(&store, Backend::Cpu).unwrap();
+    let t_fa = std::time::Instant::now();
+    let hw_faces = faces_hw.analyze(img_a).unwrap().len();
+    let faces_run_ms = t_fa.elapsed().as_millis();
+    println!(
+        "Faces {:?} load={faces_load_ms}ms, analyze={faces_run_ms}ms",
+        Backend::default()
+    );
+    assert_eq!(hw_faces, faces_cpu.analyze(img_a).unwrap().len());
+
+    let _ = std::fs::remove_dir_all(&cache);
 }

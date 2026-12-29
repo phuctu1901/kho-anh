@@ -61,10 +61,21 @@ fn renamed_files_upload_only_a_manifest_and_restore_under_the_new_path() {
 
     // Unreadable: a run that wanted the content again would fail the file.
     let moved = harness.library().join("2024/05/IMG_1.jpg");
-    let mode = fs::metadata(&moved).unwrap().permissions();
-    fs::set_permissions(&moved, std::os::unix::fs::PermissionsExt::from_mode(0o000)).unwrap();
-    let summary = engine.run(&organized, &quiet, &NEVER).unwrap();
-    fs::set_permissions(&moved, mode).unwrap();
+    #[cfg(unix)]
+    let summary = {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = fs::metadata(&moved).unwrap().permissions();
+        fs::set_permissions(&moved, fs::Permissions::from_mode(0o000)).unwrap();
+        let summary = engine.run(&organized, &quiet, &NEVER).unwrap();
+        fs::set_permissions(&moved, mode).unwrap();
+        summary
+    };
+    #[cfg(windows)]
+    let summary = {
+        use std::os::windows::fs::OpenOptionsExt;
+        let _locked = fs::OpenOptions::new().read(true).share_mode(0).open(&moved).unwrap();
+        engine.run(&organized, &quiet, &NEVER).unwrap()
+    };
     assert_eq!(
         (summary.uploaded, summary.deduplicated, summary.skipped, summary.failed),
         (0, 0, 3, 0)

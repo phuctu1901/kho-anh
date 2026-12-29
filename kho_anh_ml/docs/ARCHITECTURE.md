@@ -59,14 +59,17 @@ inference.
 
 ## Backends
 
-`Backend::default()` is `CoreMl` on macOS, `Cpu` elsewhere; CPU and `CoreML` embeddings are identical (cosine
-1.00000), so the backend can change without re-embedding.
+`Backend::default()` is `CoreMl` on macOS, `DirectMl` on Windows, and `Cpu` elsewhere; all backends produce matching
+embeddings, so the backend can change without re-embedding.
 
 - CLIP text model: always CPU. `CoreML` saves ~25 ms per query but needs over a minute to load the 1.1 GB graph.
 - CLIP image model: loaded lazily on the first `embed_image` (or `load_image_model`). On `CoreML` it is ~5x faster
   per image than CPU but its load takes tens of seconds even with the compiled model cached in
-  `<models>/coreml-cache` (minutes the very first time), so search never waits for it.
-- Faces: `CoreML` loads in about 2 s and runs 3-8x faster than CPU. The recognizer has a dynamic batch dimension;
-  `CoreML` specializes each new batch size once per process (up to ~1.5 s the first time a size is seen).
+  `<cache>/coreml-cache` (minutes the very first time), so search never waits for it. On Windows `DirectML` loads
+  in ~1-2 s on DirectX 12 GPUs/NPUs and falls back automatically to CPU if no compatible adapter is available.
+- Faces: `CoreML` and `DirectML` load in ~1-2 s and run several times faster than CPU. The recognizer has a dynamic
+  batch dimension; `CoreML` specializes each new batch size once per process (up to ~1.5 s the first time a size is
+  seen).
 - `ort` registers `CoreML` automatically on macOS unless told otherwise, so every session sets
-  `AutoDevicePolicy::PreferCPU` (explicit `CoreML` registration still wins) and intra-op threads to the core count.
+  `AutoDevicePolicy::PreferCPU` (explicit `CoreML` / `DirectML` registration still wins). `DirectML` sessions run
+  sequentially with memory pattern disabled as required by ONNX Runtime's DirectML execution provider.

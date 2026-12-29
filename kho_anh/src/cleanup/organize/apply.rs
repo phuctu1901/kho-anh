@@ -69,7 +69,10 @@ fn local_time(unix_millis: i64) -> String {
 
 /// A folder name directly below the root that the scanner will see.
 fn check_undated_folder(name: &str) -> KhoResult<()> {
-    let valid = !name.is_empty() && !name.starts_with('.') && !name.contains(['/', '\\', ':']) && name == name.trim();
+    let valid = !name.is_empty()
+        && !name.starts_with('.')
+        && !name.contains(['/', '\\', ':', '*', '?', '"', '<', '>', '|'])
+        && name == name.trim();
     if valid {
         Ok(())
     } else {
@@ -126,13 +129,13 @@ impl Library {
     /// The library root to organize: the first one, or `requested` when it is a root. It must be reachable.
     fn organize_root(&self, requested: Option<&str>) -> KhoResult<String> {
         let roots = self.db.roots()?;
-        let root = match requested.map(|root| root.trim().trim_end_matches('/')) {
+        let root = match requested.map(crate::paths::clean_root) {
             None => roots.first().cloned().ok_or_else(|| {
                 message("Chưa có thư mục thư viện nào. Hãy thêm thư mục thư viện trong Cài đặt trước.")
             })?,
             Some(requested) => roots
                 .iter()
-                .find(|root| root.trim_end_matches('/') == requested)
+                .find(|root| crate::paths::clean_root(root) == requested)
                 .cloned()
                 .ok_or_else(|| KhoError::Message(format!("Chỉ sắp xếp được một thư mục thư viện: {requested}")))?,
         };

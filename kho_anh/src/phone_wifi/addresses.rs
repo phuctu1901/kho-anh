@@ -2,16 +2,30 @@
 
 use std::{net::IpAddr, process::Command, sync::OnceLock};
 
-/// The Bonjour name of this Mac without `.local`, as System Settings > Sharing shows it.
+/// The mDNS / local host name of this computer without `.local`.
 fn local_host_name() -> Option<&'static str> {
     static NAME: OnceLock<Option<String>> = OnceLock::new();
     NAME.get_or_init(|| {
-        let output = Command::new("/usr/sbin/scutil")
-            .args(["--get", "LocalHostName"])
-            .output()
-            .ok()?;
-        let name = String::from_utf8(output.stdout).ok()?.trim().to_string();
-        (output.status.success() && !name.is_empty()).then_some(name)
+        #[cfg(target_os = "macos")]
+        {
+            let output = Command::new("/usr/sbin/scutil")
+                .args(["--get", "LocalHostName"])
+                .output()
+                .ok()?;
+            let name = String::from_utf8(output.stdout).ok()?.trim().to_string();
+            (output.status.success() && !name.is_empty()).then_some(name)
+        }
+        #[cfg(target_os = "windows")]
+        {
+            let _ = Command::new("cmd");
+            let name = std::env::var("COMPUTERNAME").ok()?.trim().to_string();
+            (!name.is_empty()).then_some(name)
+        }
+        #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+        {
+            let _ = Command::new("hostname");
+            None
+        }
     })
     .as_deref()
 }

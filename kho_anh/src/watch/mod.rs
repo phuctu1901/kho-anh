@@ -22,6 +22,8 @@ mod roots;
 mod service;
 #[cfg(test)]
 mod tests;
+#[cfg(target_os = "windows")]
+mod windows;
 
 use std::{
     path::{Path, PathBuf},
@@ -59,6 +61,10 @@ pub struct WatchStatus {
 /// that event is in the index.
 pub(crate) struct ScanDone {
     pub walked: Vec<String>,
+    #[cfg_attr(
+        not(target_os = "macos"),
+        expect(dead_code, reason = "used by macOS FSEvents replay")
+    )]
     pub event_id: u64,
 }
 
@@ -68,6 +74,13 @@ pub(crate) enum Msg {
         root: String,
         generation: u64,
         events: Vec<fsevents::Event>,
+    },
+    #[cfg(target_os = "windows")]
+    WinPaths {
+        root: String,
+        generation: u64,
+        paths: Vec<PathBuf>,
+        overflow: bool,
     },
     Wake,
 }
@@ -161,7 +174,9 @@ impl Library {
     pub fn start_watching(self: &Arc<Self>) {
         #[cfg(target_os = "macos")]
         service::start(self);
-        #[cfg(not(target_os = "macos"))]
+        #[cfg(target_os = "windows")]
+        windows::start(self);
+        #[cfg(not(any(target_os = "macos", target_os = "windows")))]
         self.start_index();
     }
 

@@ -70,6 +70,7 @@ impl Library {
         let removed: Vec<String> = report
             .removed
             .iter()
+            .map(|path| path.components().collect::<PathBuf>())
             .filter_map(|path| path.to_str().map(str::to_string))
             .collect();
         for chunk in self.db.ids_of_paths(&removed)?.chunks(500) {

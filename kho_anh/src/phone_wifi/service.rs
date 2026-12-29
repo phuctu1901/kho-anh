@@ -253,7 +253,7 @@ impl Library {
         }
         settings.destination = settings
             .destination
-            .map(|folder| folder.trim().trim_end_matches('/').to_string())
+            .map(|folder| crate::paths::clean_root(&folder))
             .filter(|folder| !folder.is_empty());
         if settings.destination.is_some() {
             self.import_target_unchecked(settings.destination.as_deref())?;

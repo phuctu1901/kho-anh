@@ -42,7 +42,9 @@ impl ImportedFile {
     }
 
     pub fn absolute(&self, destination: &Path) -> PathBuf {
-        destination.join(&self.path)
+        Path::new(&self.path)
+            .components()
+            .fold(destination.to_path_buf(), |acc, part| acc.join(part))
     }
 }
 

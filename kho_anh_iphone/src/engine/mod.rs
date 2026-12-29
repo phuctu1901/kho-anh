@@ -372,8 +372,9 @@ impl Run<'_, '_> {
                     remove_quietly(&file.path);
                 }
                 Slot::Free(name) => {
+                    let folder_slash = relative_folder.to_string_lossy().replace('\\', "/");
                     let record = ImportedFile {
-                        path: format!("{}/{name}", relative_folder.to_string_lossy()),
+                        path: format!("{folder_slash}/{name}"),
                         name: file.item.name.clone(),
                         size: file.item.size,
                         blake3: file.blake3.clone(),

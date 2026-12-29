@@ -142,12 +142,13 @@ impl Setup {
     }
 
     fn row<T: rusqlite::types::FromSql>(&self, column: &str, path: &Path) -> T {
+        let clean: PathBuf = path.components().collect();
         self.library
             .db
             .with(|conn| {
                 Ok(conn.query_row(
                     &format!("SELECT {column} FROM assets WHERE path = ?"),
-                    [path.to_str().unwrap()],
+                    [clean.to_str().unwrap()],
                     |row| row.get(0),
                 )?)
             })
@@ -155,7 +156,7 @@ impl Setup {
     }
 
     fn placed(&self, name: &str) -> PathBuf {
-        self.test.root.join("2024/03").join(name)
+        self.test.root.join("2024").join("03").join(name)
     }
 }
 

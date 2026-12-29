@@ -22,10 +22,9 @@ pub struct Existing {
     pub offline: bool,
 }
 
-/// `path` range covering everything inside `root` (`/` sorts just before `0`).
+/// `path` range covering everything inside `root`.
 fn root_range(root: &str) -> (String, String) {
-    let root = root.trim_end_matches('/');
-    (format!("{root}/"), format!("{root}0"))
+    crate::paths::root_prefix_range(root)
 }
 
 /// Drops rows of folders that are no longer library roots.

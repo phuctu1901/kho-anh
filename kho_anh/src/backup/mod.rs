@@ -132,12 +132,7 @@ pub struct BackupService {
 }
 
 fn open_in_default_browser(url: &str) -> io::Result<()> {
-    let status = std::process::Command::new("open").arg(url).status()?;
-    if status.success() {
-        Ok(())
-    } else {
-        Err(io::Error::other(format!("open exited with {status}")))
-    }
+    open::that_detached(url)
 }
 
 #[cfg(target_os = "macos")]
@@ -149,7 +144,16 @@ fn keychain() -> Arc<dyn SecretStore> {
     Arc::new(kho_anh_backup::KeychainStore::new(service))
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "windows")]
+fn keychain() -> Arc<dyn SecretStore> {
+    let service = std::env::var(KEYCHAIN_SERVICE_ENV)
+        .ok()
+        .filter(|service| !service.trim().is_empty())
+        .unwrap_or_else(|| kho_anh_backup::DEFAULT_KEYCHAIN_SERVICE.to_string());
+    Arc::new(kho_anh_backup::CredentialManagerStore::new(service))
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
 fn keychain() -> Arc<dyn SecretStore> {
     Arc::new(MemorySecretStore::new())
 }

@@ -15,18 +15,21 @@ use ort::{
 
 use crate::error::MlError;
 
-/// Where ONNX Runtime executes a model. Both give the same embeddings (cosine 1.00000 on the test set), so
-/// switching does not require re-embedding.
+/// Where ONNX Runtime executes a model. All backends produce matching embeddings, so switching does not
+/// require re-embedding.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Backend {
-    /// CPU only; the default outside macOS.
-    #[cfg_attr(not(target_os = "macos"), default)]
+    /// CPU only; the default outside macOS and Windows.
+    #[cfg_attr(not(any(target_os = "macos", target_os = "windows")), default)]
     Cpu,
     /// `CoreML` (Neural Engine / GPU / CPU, chosen by `CoreML`) for the operators it supports, CPU for the rest;
     /// the default on macOS. Falls back to CPU when `CoreML` cannot be registered. Compiled models are cached
-    /// under `<models>/coreml-cache`.
+    /// under `<cache>/coreml-cache`.
     #[cfg_attr(target_os = "macos", default)]
     CoreMl,
+    /// `DirectML` (DirectX 12 GPU / NPU) on Windows; falls back to CPU when `DirectML` cannot open the model.
+    #[cfg_attr(target_os = "windows", default)]
+    DirectMl,
 }
 
 fn environment() -> Result<&'static Environment, MlError> {
@@ -38,27 +41,75 @@ fn environment() -> Result<&'static Environment, MlError> {
     Ok(ENVIRONMENT.get_or_init(|| environment))
 }
 
+fn cpu_builder() -> Result<ort::session::builder::SessionBuilder, MlError> {
+    Ok(Session::builder(environment()?)?
+        .with_optimization_level(GraphOptimizationLevel::Level3)?
+        .with_intra_threads(std::thread::available_parallelism().map_or(4, usize::from))?
+        // Without this ort registers CoreML on its own on macOS, even for `Backend::Cpu`.
+        .with_auto_device(AutoDevicePolicy::PreferCPU)?)
+}
+
+#[cfg(target_os = "windows")]
+fn load_directml(model: &Path) -> Result<Session, MlError> {
+    let directml = ep::DirectML::default()
+        .with_performance_preference(ep::directml::PerformancePreference::HighPerformance)
+        .build();
+    let mut builder = Session::builder(environment()?)?
+        .with_optimization_level(GraphOptimizationLevel::Level3)?
+        .with_memory_pattern(false)?
+        .with_parallel_execution(false)?
+        .with_auto_device(AutoDevicePolicy::PreferCPU)?
+        .with_execution_providers([directml])?;
+    Ok(builder.commit_from_file(model)?)
+}
+
 /// An ONNX session shared between threads; `Session::run` needs `&mut`, so runs are serialized.
 #[derive(Debug)]
 pub(crate) struct SharedSession(Mutex<Session>);
 
 impl SharedSession {
     pub fn load(model: &Path, backend: Backend, coreml_cache: &Path) -> Result<Self, MlError> {
-        let mut builder = Session::builder(environment()?)?
-            .with_optimization_level(GraphOptimizationLevel::Level3)?
-            .with_intra_threads(std::thread::available_parallelism().map_or(4, usize::from))?
-            // Without this ort registers CoreML on its own on macOS, even for `Backend::Cpu`.
-            .with_auto_device(AutoDevicePolicy::PreferCPU)?;
-        if backend == Backend::CoreMl {
-            std::fs::create_dir_all(coreml_cache).map_err(|e| MlError::io(coreml_cache, e))?;
-            let coreml = ep::CoreML::default()
-                .with_model_format(ep::coreml::ModelFormat::MLProgram)
-                .with_compute_units(ep::coreml::ComputeUnits::All)
-                .with_model_cache_dir(coreml_cache.display())
-                .build();
-            builder = builder.with_execution_providers([coreml])?;
-        }
-        let session = builder.commit_from_file(model)?;
+        #[cfg(not(target_os = "macos"))]
+        let _ = coreml_cache;
+        let session = match backend {
+            Backend::Cpu => cpu_builder()?.commit_from_file(model)?,
+            Backend::CoreMl => {
+                #[cfg(target_os = "macos")]
+                {
+                    std::fs::create_dir_all(coreml_cache).map_err(|e| MlError::io(coreml_cache, e))?;
+                    let coreml = ep::CoreML::default()
+                        .with_model_format(ep::coreml::ModelFormat::MLProgram)
+                        .with_compute_units(ep::coreml::ComputeUnits::All)
+                        .with_model_cache_dir(coreml_cache.display())
+                        .build();
+                    cpu_builder()?
+                        .with_execution_providers([coreml])?
+                        .commit_from_file(model)?
+                }
+                #[cfg(not(target_os = "macos"))]
+                {
+                    log::warn!("CoreML is only available on macOS; loading {model:?} on CPU");
+                    cpu_builder()?.commit_from_file(model)?
+                }
+            }
+            Backend::DirectMl => {
+                #[cfg(target_os = "windows")]
+                {
+                    match load_directml(model) {
+                        Ok(session) => session,
+                        Err(e) => {
+                            log::warn!("DirectML could not load {model:?} ({e}); falling back to CPU");
+                            cpu_builder()?.commit_from_file(model)?
+                        }
+                    }
+                }
+                #[cfg(not(target_os = "windows"))]
+                {
+                    log::warn!("DirectML is only available on Windows; loading {model:?} on CPU");
+                    cpu_builder()?.commit_from_file(model)?
+                }
+            }
+        };
         log::debug!("loaded {model:?} with {backend:?}");
         Ok(Self(Mutex::new(session)))
     }

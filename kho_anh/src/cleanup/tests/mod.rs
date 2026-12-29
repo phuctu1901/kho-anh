@@ -130,7 +130,7 @@ fn duplicates_are_grouped_by_content_and_follow_the_trash() {
         [copy, uuid]
     );
     assert_eq!(group.assets[0].file_name, "IMG_1.jpg");
-    assert!(group.assets[0].path.ends_with("/a/IMG_1.jpg"));
+    assert!(Path::new(&group.assets[0].path).ends_with("a/IMG_1.jpg"));
     assert!(library.duplicate_groups(1, 10).unwrap().groups.is_empty());
 
     // An album or a favorite outranks the name.
@@ -326,7 +326,7 @@ fn broken_pictures_find_their_good_copies() {
     let same = copy_of("IMG_2.jpg").unwrap();
     assert_eq!((same.matched_by, same.reliable), (MatchedBy::NameAndSize, true));
     assert_eq!(same.asset_id, Some(test.id_of("b/IMG_2.jpg")));
-    assert!(same.path.ends_with("/b/IMG_2.jpg"));
+    assert!(Path::new(&same.path).ends_with("b/IMG_2.jpg"));
     let named = copy_of("IMG_3.jpg").unwrap();
     assert_eq!((named.matched_by, named.reliable), (MatchedBy::Name, true));
     assert_eq!(named.asset_id, Some(test.id_of("b/IMG_3 (2).jpg")));

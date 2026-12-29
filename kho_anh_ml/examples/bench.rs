@@ -1,6 +1,6 @@
 //! Measures load time, latency and retrieval quality on a folder of test images.
 //!
-//! `cargo run --release -p kho_anh_ml --example bench -- <models dir> <images dir> <cpu|coreml> [clip|faces|all]`
+//! `cargo run --release -p kho_anh_ml --example bench -- <models dir> <images dir> <cpu|coreml|directml> [clip|faces|all]`
 //!
 //! Image files are named after their content (`beach.jpg`, `cat.jpg`, `x_dog.jpg`, ...); a query is correct when
 //! the best-ranked file name starts with the expected prefix.
@@ -87,10 +87,10 @@ fn decode_dir(dir: &Path) -> Vec<Decoded> {
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let (models, images, backend) = (Path::new(&args[1]), Path::new(&args[2]), &args[3]);
-    let backend = if backend == "coreml" {
-        Backend::CoreMl
-    } else {
-        Backend::Cpu
+    let backend = match backend.as_str() {
+        "coreml" => Backend::CoreMl,
+        "directml" => Backend::DirectMl,
+        _ => Backend::Cpu,
     };
     let what = args.get(4).map_or("all", String::as_str);
     let store = ModelStore::new(models);

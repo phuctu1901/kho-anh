@@ -104,13 +104,14 @@ impl Library {
     }
 
     fn index_placed(&self, target: &ImportTarget, placed: &[PlacedFile]) -> KhoResult<()> {
-        let files: Vec<PathBuf> = placed.iter().map(|file| file.path.clone()).collect();
+        let files: Vec<PathBuf> = placed.iter().map(|file| file.path.components().collect()).collect();
         scan::index_files(&self.db, &target.root, &files, &|stage, done, total| {
             self.report(stage, done, total);
         })?;
-        let hashes: Vec<(String, String)> = placed
+        let hashes: Vec<(String, String)> = files
             .iter()
-            .filter_map(|file| Some((file.path.to_str()?.to_string(), file.record.blake3.clone())))
+            .zip(placed)
+            .filter_map(|(clean, file)| Some((clean.to_str()?.to_string(), file.record.blake3.clone())))
             .collect();
         self.db.set_blake3(&hashes)?;
         let paths: Vec<String> = hashes.into_iter().map(|(path, _)| path).collect();

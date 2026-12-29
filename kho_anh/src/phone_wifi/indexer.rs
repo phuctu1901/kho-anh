@@ -197,7 +197,7 @@ impl Library {
         }
         self.backup_moves_done(backup);
         let placed = final_paths(batch);
-        let files: Vec<PathBuf> = placed.iter().map(|(path, _)| path.clone()).collect();
+        let files: Vec<PathBuf> = placed.iter().map(|(path, _)| path.components().collect()).collect();
         scan::index_files(&self.db, root, &files, &|stage, done, total| {
             self.report(stage, done, total);
         })?;
@@ -205,9 +205,10 @@ impl Library {
             .iter()
             .filter_map(|path| path.to_str().map(str::to_string))
             .collect();
-        let hashes: Vec<(String, String)> = placed
-            .into_iter()
-            .filter_map(|(path, hash)| Some((path.to_str()?.to_string(), hash?)))
+        let hashes: Vec<(String, String)> = files
+            .iter()
+            .zip(placed)
+            .filter_map(|(clean, (_, hash))| Some((clean.to_str()?.to_string(), hash?)))
             .collect();
         self.db.set_blake3(&hashes)?;
         self.make_thumbs(&self.db.pending_thumbs_of(&paths)?);

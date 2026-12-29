@@ -11,11 +11,13 @@ publish = false
 blake3 = "1.8"
 chrono = { version = "0.4.46", default-features = false, features = ["clock", "std"] }
 imagia = { version = "0.2.0", default-features = false, features = ["jpeg", "png", "heif", "metadata"] }
-libc = "0.2"
 log = "0.4.35"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 thiserror = "2.0"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 dispatch2 = "0.3"
@@ -24,6 +26,14 @@ objc2-core-foundation = { version = "0.3", default-features = false, features = 
 objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGImage"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSURL", "NSArray", "NSData", "NSDictionary", "NSEnumerator", "NSValue", "NSError", "NSDate", "NSObject"] }
 objc2-image-capture-core = "0.3"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows = { version = "0.62.2", features = [
+    "Win32_Devices_PortableDevices",
+    "Win32_Foundation",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com",
+] }
 
 [dev-dependencies]
 blake3 = "1.8"

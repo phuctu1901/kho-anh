@@ -215,7 +215,7 @@ pub fn tree(root: &Path) -> Vec<(String, Vec<u8>)> {
                 walk(root, &path, found);
             } else {
                 found.push((
-                    path.strip_prefix(root).unwrap().to_string_lossy().into_owned(),
+                    path.strip_prefix(root).unwrap().to_string_lossy().replace('\\', "/"),
                     fs::read(&path).unwrap(),
                 ));
             }

@@ -90,16 +90,24 @@ fn lower_thread_priority() {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "windows")]
+fn lower_thread_priority() {
+    use windows::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_BELOW_NORMAL};
+    // SAFETY: lowers only the calling worker thread's CPU priority without throttling disk I/O.
+    let _ = unsafe { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL) };
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
 fn lower_thread_priority() {}
 
 impl Library {
-    /// The library of the app: real AI models folder, Keychain and Google endpoints.
+    /// The library of the app: real AI models folder, Keychain / Credential Manager and Google endpoints.
     pub fn open(data_dir: &Path, cache_dir: &Path) -> KhoResult<Self> {
+        let store = kho_anh_ml::ModelStore::new(crate::paths::models_dir(data_dir)).with_cache_dir(cache_dir);
         Self::open_with_backup(
             data_dir,
             cache_dir,
-            MlEngine::new(crate::paths::models_dir(data_dir), Backend::default()),
+            MlEngine::with_store(store, Backend::default()),
             BackupService::for_app(data_dir, cache_dir),
         )
     }
@@ -190,7 +198,7 @@ impl Library {
     pub fn set_roots(&self, roots: &[String]) -> KhoResult<()> {
         let mut cleaned: Vec<String> = roots
             .iter()
-            .map(|root| root.trim().trim_end_matches('/').to_string())
+            .map(|root| crate::paths::clean_root(root))
             .filter(|root| !root.is_empty())
             .collect();
         cleaned.dedup();
@@ -203,13 +211,13 @@ impl Library {
         // deleting the "extra copy" would delete the only one.
         let real: Vec<std::path::PathBuf> = cleaned
             .iter()
-            .map(|root| std::fs::canonicalize(root).unwrap_or_else(|_| root.into()))
+            .map(|root| resolved_for_overlap(Path::new(root)))
             .collect();
         for (index, first) in real.iter().enumerate() {
             if let Some(other) = real
                 .iter()
                 .skip(index + 1)
-                .position(|second| first.starts_with(second) || second.starts_with(first))
+                .position(|second| paths_overlap(first, second))
             {
                 return Err(KhoError::Message(format!(
                     "Hai thư mục thư viện trùng hoặc nằm trong nhau: {} và {}",
@@ -457,17 +465,68 @@ impl Library {
         if !Path::new(&file.path).exists() {
             return Err(KhoError::NotFound(format!("tệp {}", file.path)));
         }
-        let status = std::process::Command::new("open")
-            .arg("-R")
-            .arg(&file.path)
-            .status()
-            .map_err(|e| KhoError::io("open", e))?;
-        if status.success() {
-            Ok(())
-        } else {
-            Err(KhoError::Message(format!("Không mở được Finder cho {}", file.path)))
+        #[cfg(target_os = "macos")]
+        {
+            let status = std::process::Command::new("open")
+                .arg("-R")
+                .arg(&file.path)
+                .status()
+                .map_err(|e| KhoError::io("open", e))?;
+            if status.success() {
+                Ok(())
+            } else {
+                Err(KhoError::Message(format!("Không mở được Finder cho {}", file.path)))
+            }
+        }
+        #[cfg(target_os = "windows")]
+        {
+            use std::os::windows::process::CommandExt;
+            let win_path = file.path.replace('/', "\\");
+            // `explorer.exe` uses non-standard `/select,"path"` parsing and often exits with code 1 after
+            // handing the window off to the running shell process.
+            std::process::Command::new("explorer.exe")
+                .raw_arg(format!("/select,\"{win_path}\""))
+                .spawn()
+                .map(drop)
+                .map_err(|e| KhoError::io("explorer.exe", e))
+        }
+        #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+        {
+            let parent = Path::new(&file.path).parent().unwrap_or_else(|| Path::new(&file.path));
+            open::that_detached(parent).map_err(|e| KhoError::io("open", e))
         }
     }
+}
+
+/// Resolves as far up `path` as exists on disk so an unplugged or not-yet-created subfolder of an existing
+/// volume/directory still matches its canonical parent (`PHOTOS` vs `photos`, `/tmp` vs `/private/tmp`).
+fn resolved_for_overlap(path: &Path) -> std::path::PathBuf {
+    let mut missing = Vec::new();
+    let mut cursor = path;
+    loop {
+        if let Ok(real) = std::fs::canonicalize(cursor) {
+            return missing.iter().rev().fold(real, |acc, part| acc.join(part));
+        }
+        match (cursor.parent(), cursor.file_name()) {
+            (Some(parent), Some(name)) => {
+                missing.push(name);
+                cursor = parent;
+            }
+            _ => return path.to_path_buf(),
+        }
+    }
+}
+
+fn paths_overlap(first: &Path, second: &Path) -> bool {
+    if first.starts_with(second) || second.starts_with(first) {
+        return true;
+    }
+    if cfg!(any(target_os = "macos", target_os = "windows")) {
+        let a = std::path::PathBuf::from(first.to_string_lossy().to_lowercase());
+        let b = std::path::PathBuf::from(second.to_string_lossy().to_lowercase());
+        return a.starts_with(&b) || b.starts_with(&a);
+    }
+    false
 }
 
 /// `NSFileManager` needs no extra permission and reports each file; the Finder method would prompt for

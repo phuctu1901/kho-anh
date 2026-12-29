@@ -69,7 +69,7 @@ impl Library {
         self.ml.notify(&self.db, true);
         let library = Arc::clone(self);
         let spawned = std::thread::Builder::new().name("kho-ml".to_string()).spawn(move || {
-            let _activity = crate::activity::Activity::begin("Analysing photos on this Mac");
+            let _activity = crate::activity::Activity::begin("Analysing photos");
             if let Err(e) = library.run_ml() {
                 log::error!("AI job failed: {e}");
             }
@@ -100,12 +100,13 @@ impl Library {
         if jobs.is_empty() {
             return self.cluster_faces();
         }
-        // `KHO_ANH_ML_BACKEND=cpu|coreml` forces one backend, for measurements.
+        // `KHO_ANH_ML_BACKEND=cpu|coreml|directml` forces one backend, for measurements.
         let backend = match std::env::var("KHO_ANH_ML_BACKEND").as_deref() {
             Ok("cpu") => Backend::Cpu,
             Ok("coreml") => Backend::CoreMl,
-            _ if jobs.len() >= COREML_MIN_ASSETS => self.ml.backend,
-            _ => Backend::Cpu,
+            Ok("directml") => Backend::DirectMl,
+            _ if self.ml.backend == Backend::CoreMl && jobs.len() < COREML_MIN_ASSETS => Backend::Cpu,
+            _ => self.ml.backend,
         };
         let (clip, faces) = self.load_models(backend)?;
         let started = Instant::now();

@@ -141,11 +141,12 @@ fn wait_until_idle(library: &Library) -> ImportStatus {
 }
 
 fn row<T: rusqlite::types::FromSql>(setup: &Setup, column: &str, path: &Path) -> T {
+    let clean: PathBuf = path.components().collect();
     let sql = format!("SELECT {column} FROM assets WHERE path = ?");
     setup
         .library
         .db
-        .with(|conn| Ok(conn.query_row(&sql, [path.to_str().unwrap()], |row| row.get(0))?))
+        .with(|conn| Ok(conn.query_row(&sql, [clean.to_str().unwrap()], |row| row.get(0))?))
         .unwrap()
 }
 

@@ -186,10 +186,13 @@ pub fn reconcile(
     dirs: &[PathBuf],
     progress: &Progress<'_>,
 ) -> KhoResult<Changes> {
+    let root_buf: PathBuf = root.components().collect();
+    let root = root_buf.as_path();
     if !root.is_dir() {
         return Ok(Changes::default());
     }
-    let mut dirs: Vec<&PathBuf> = dirs
+    let norm_dirs: Vec<PathBuf> = dirs.iter().map(|dir| dir.components().collect()).collect();
+    let mut dirs: Vec<&PathBuf> = norm_dirs
         .iter()
         .filter(|dir| *dir == root || is_visible(root, dir))
         .collect();
@@ -218,7 +221,8 @@ pub fn reconcile(
             Err(_) => disk.unreadable.push((*dir).clone()),
         }
     }
-    let mut files: Vec<&PathBuf> = files
+    let norm_files: Vec<PathBuf> = files.iter().map(|file| file.components().collect()).collect();
+    let mut files: Vec<&PathBuf> = norm_files
         .iter()
         .filter(|file| is_visible(root, file) && !top_dirs.iter().any(|dir| file.starts_with(dir)))
         .collect();

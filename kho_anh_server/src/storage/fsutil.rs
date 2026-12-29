@@ -38,7 +38,29 @@ pub(crate) fn volume_bytes(path: &Path) -> io::Result<(u64, u64)> {
     ))
 }
 
-#[cfg(not(unix))]
+#[cfg(target_os = "windows")]
+pub(crate) fn volume_bytes(path: &Path) -> io::Result<(u64, u64)> {
+    use std::os::windows::ffi::OsStrExt;
+
+    use windows::{Win32::Storage::FileSystem::GetDiskFreeSpaceExW, core::PCWSTR};
+
+    let wide: Vec<u16> = path.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
+    let mut available = 0_u64;
+    let mut total = 0_u64;
+    // SAFETY: `wide` is NUL-terminated UTF-16 and the out-pointers reference valid `u64` locals.
+    unsafe {
+        GetDiskFreeSpaceExW(
+            PCWSTR(wide.as_ptr()),
+            Some(&raw mut available),
+            Some(&raw mut total),
+            None,
+        )
+    }
+    .map_err(|e| io::Error::from_raw_os_error(e.code().0 & 0xFFFF))?;
+    Ok((available, total))
+}
+
+#[cfg(not(any(unix, target_os = "windows")))]
 pub(crate) fn volume_bytes(_: &Path) -> io::Result<(u64, u64)> {
     Err(io::Error::new(
         ErrorKind::Unsupported,
@@ -99,7 +121,23 @@ fn rename_exclusive(from: &Path, to: &Path) -> io::Result<()> {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "windows")]
+fn rename_exclusive(from: &Path, to: &Path) -> io::Result<()> {
+    use std::os::windows::ffi::OsStrExt;
+
+    use windows::{
+        Win32::Storage::FileSystem::{MOVE_FILE_FLAGS, MoveFileExW},
+        core::PCWSTR,
+    };
+
+    let from_wide: Vec<u16> = from.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
+    let to_wide: Vec<u16> = to.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
+    // SAFETY: both slices are NUL-terminated UTF-16; flags = 0 forbids replacing an existing target.
+    unsafe { MoveFileExW(PCWSTR(from_wide.as_ptr()), PCWSTR(to_wide.as_ptr()), MOVE_FILE_FLAGS(0)) }
+        .map_err(|_| io::Error::last_os_error())
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
 fn rename_exclusive(_: &Path, _: &Path) -> io::Result<()> {
     Err(io::Error::new(ErrorKind::Unsupported, "no exclusive rename"))
 }

@@ -73,8 +73,12 @@ impl From<kho_anh_ml::MlError> for KhoError {
 
 impl MlEngine {
     pub fn new(models_dir: PathBuf, backend: Backend) -> Self {
+        Self::with_store(ModelStore::new(models_dir), backend)
+    }
+
+    pub fn with_store(store: ModelStore, backend: Backend) -> Self {
         Self {
-            store: ModelStore::new(models_dir),
+            store,
             backend,
             clip: Mutex::new(None),
             faces: Mutex::new(None),

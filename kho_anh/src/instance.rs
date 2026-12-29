@@ -60,7 +60,25 @@ pub fn tell_already_running() {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "windows")]
+pub fn tell_already_running() {
+    use windows::{
+        Win32::UI::WindowsAndMessaging::{MB_ICONINFORMATION, MB_OK, MB_SETFOREGROUND, MessageBoxW},
+        core::w,
+    };
+
+    // SAFETY: static wide literals are NUL-terminated and `None` uses no owner window.
+    let _ = unsafe {
+        MessageBoxW(
+            None,
+            w!("Một cửa sổ Kho Ảnh khác đang dùng thư viện này. Hãy chuyển sang cửa sổ đó; bản vừa mở sẽ tự đóng."),
+            w!("Kho Ảnh đang chạy"),
+            MB_OK | MB_ICONINFORMATION | MB_SETFOREGROUND,
+        )
+    };
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
 pub fn tell_already_running() {}
 
 #[cfg(test)]

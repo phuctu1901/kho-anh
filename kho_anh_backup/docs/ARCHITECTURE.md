@@ -8,7 +8,7 @@ and restores from Drive plus the recovery code alone. Library crate: the app (`k
 | File | Role |
 |------|------|
 | `keys.rs` | `BackupKey` (age X25519 identity, recovery code), `ObjectId` derivation |
-| `secrets.rs` | `SecretStore` trait, `KeychainStore` (macOS generic passwords), `MemorySecretStore` |
+| `secrets.rs` | `SecretStore` trait, `KeychainStore` (macOS), `CredentialManagerStore` (Windows), `MemorySecretStore` |
 | `crypto.rs` | Streaming age encryption/decryption with BLAKE3 (plaintext) and MD5 (ciphertext) in the same pass |
 | `manifest.rs` | Versioned remote index, path safety |
 | `drive/auth.rs` | OAuth 2.0 installed-app flow: loopback redirect, PKCE, refresh |

@@ -1,12 +1,15 @@
-use std::{path::Path, time::Instant};
+#[cfg(target_os = "macos")]
+use std::time::Instant;
 
 use tauri::http::{Request, StatusCode, header};
 
 use super::*;
+#[cfg(target_os = "macos")]
+use crate::scan::tests::FIXTURES;
 use crate::{
     library::Library,
     protocol,
-    scan::tests::{FIXTURES, TestLibrary, jpeg_with_exif},
+    scan::tests::{TestLibrary, jpeg_with_exif},
 };
 
 fn open_library(test: &TestLibrary) -> Library {
@@ -225,6 +228,7 @@ fn emptying_the_trash_keeps_files_it_cannot_reach() {
 }
 
 /// Decode speed of `ImageIO` against imagia. `KHO_ANH_BENCH_DIR` may point at a folder of larger samples.
+#[cfg(target_os = "macos")]
 #[test]
 #[ignore = "benchmark, run with --ignored --nocapture"]
 #[expect(clippy::print_stdout, reason = "benchmark output")]

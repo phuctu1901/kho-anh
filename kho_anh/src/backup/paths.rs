@@ -14,17 +14,15 @@ const RESTORE_WORK_DIR: &str = ".kho-anh-restore";
 /// one root to several therefore renames every file in the backup: the next run reads them again, recognizes
 /// the content and uploads nothing twice.
 pub struct RootLabels {
-    /// `(root with a trailing slash, label with a trailing slash or empty)`.
-    roots: Vec<(String, String)>,
+    /// `(root path, label with a trailing slash or empty)`.
+    roots: Vec<(PathBuf, String)>,
 }
 
 impl RootLabels {
     pub fn new(roots: &[String]) -> Self {
         let mut labels: Vec<String> = Vec::with_capacity(roots.len());
         for root in roots {
-            let name = Path::new(root)
-                .file_name()
-                .map_or_else(|| "root".to_string(), |name| name.to_string_lossy().into_owned());
+            let name = root_folder_label(root);
             let mut label = name.clone();
             let mut number = 2;
             while labels.contains(&label) {
@@ -40,19 +38,48 @@ impl RootLabels {
                 .zip(labels)
                 .map(|(root, label)| {
                     let prefix = if single { String::new() } else { format!("{label}/") };
-                    (format!("{}/", root.trim_end_matches('/')), prefix)
+                    (PathBuf::from(crate::paths::clean_root(root)), prefix)
                 })
                 .collect(),
         }
     }
 
-    /// The backup name of a library file; `None` for a path outside every root.
+    /// The portable (`/`-separated) backup name of a library file; `None` for a path outside every root.
     pub fn relative(&self, path: &str) -> Option<String> {
         self.roots.iter().find_map(|(root, label)| {
-            path.strip_prefix(root.as_str())
-                .map(|inside| format!("{label}{inside}"))
+            let inside = strip_root_str(root, path)?;
+            Some(format!("{label}{inside}"))
         })
     }
+}
+
+fn root_folder_label(root: &str) -> String {
+    let cleaned = crate::paths::clean_root(root);
+    let last = cleaned
+        .rsplit(['/', '\\'])
+        .find(|part| !part.is_empty())
+        .map_or("", |part| part.trim_end_matches(':'));
+    if last.is_empty() {
+        "root".to_string()
+    } else {
+        last.to_string()
+    }
+}
+
+fn strip_root_str(root: &Path, path: &str) -> Option<String> {
+    if let Ok(inside) = Path::new(path).strip_prefix(root) {
+        let normalized = inside.to_str()?.replace('\\', "/");
+        let trimmed = normalized.trim_start_matches('/');
+        return (!trimmed.is_empty()).then(|| trimmed.to_string());
+    }
+    let root_str = root.to_str()?.trim_end_matches(['/', '\\']);
+    let rest = path.strip_prefix(root_str)?;
+    let sep = rest.chars().next()?;
+    if sep != '/' && sep != '\\' {
+        return None;
+    }
+    let trimmed = rest.trim_start_matches(['/', '\\']).replace('\\', "/");
+    (!trimmed.is_empty()).then_some(trimmed)
 }
 
 /// `path` with symlinks resolved as far as it exists, so `/tmp/x` and `/private/tmp/x` compare equal.
@@ -145,5 +172,16 @@ mod tests {
             several.relative("/c/phone/2024/x.jpg").as_deref(),
             Some("phone/2024/x.jpg")
         );
+
+        let win = RootLabels::new(&[r"D:\Photos".to_string()]);
+        assert_eq!(
+            win.relative(r"D:\Photos\2024\05\a.jpg").as_deref(),
+            Some("2024/05/a.jpg")
+        );
+        assert_eq!(win.relative(r"D:\Photos-old\a.jpg"), None);
+
+        let win_drive = RootLabels::new(&[r"D:\".to_string(), r"E:\".to_string()]);
+        assert_eq!(win_drive.relative(r"D:\2024\a.jpg").as_deref(), Some("D/2024/a.jpg"));
+        assert_eq!(win_drive.relative(r"E:\2024\a.jpg").as_deref(), Some("E/2024/a.jpg"));
     }
 }

@@ -11,11 +11,11 @@
 //! use std::sync::{Arc, atomic::AtomicBool};
 //!
 //! use kho_anh_backup::{
-//!     Authenticator, BackupEngine, BackupKey, BackupOptions, DriveClient, Endpoints, KeychainStore, OAuthClient,
+//!     Authenticator, BackupEngine, BackupKey, BackupOptions, DriveClient, Endpoints, OAuthClient, SystemSecretStore,
 //! };
 //!
 //! # fn main() -> kho_anh_backup::Result<()> {
-//! let secrets = Arc::new(KeychainStore::default());
+//! let secrets = Arc::new(SystemSecretStore::default());
 //! let key = BackupKey::load(secrets.as_ref())?;
 //! let client = OAuthClient { client_id: "...".into(), client_secret: "...".into() };
 //! let auth = Arc::new(Authenticator::new(client, Endpoints::google(), secrets));
@@ -52,12 +52,24 @@ pub use manifest::{DbSnapshot, MANIFEST_VERSION, Manifest, ManifestFile, Manifes
 pub use progress::{BackupProgress, BackupStage, RestoreProgress};
 pub use remote::DEFAULT_FOLDER_NAME;
 pub use restore::{RestoreEngine, RestoreOptions, RestoreProgressFn, RestoreSelection, RestoreSummary};
+#[cfg(target_os = "windows")]
+pub use secrets::CredentialManagerStore;
 #[cfg(target_os = "macos")]
 pub use secrets::KeychainStore;
 pub use secrets::{
     ACCOUNT_BACKUP_KEY, ACCOUNT_CLIENT_SECRET, ACCOUNT_REFRESH_TOKEN, DEFAULT_KEYCHAIN_SERVICE, MemorySecretStore,
     SecretStore,
 };
+
+/// Platform credential store (`KeychainStore` on macOS, `CredentialManagerStore` on Windows).
+#[cfg(target_os = "macos")]
+pub type SystemSecretStore = KeychainStore;
+/// Platform credential store (`KeychainStore` on macOS, `CredentialManagerStore` on Windows).
+#[cfg(target_os = "windows")]
+pub type SystemSecretStore = CredentialManagerStore;
+/// In-memory fallback on platforms without a native credential store binding.
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+pub type SystemSecretStore = MemorySecretStore;
 pub use state::{
     FileRecord, FileState, FileStatus, ObjectRecord, Plan, SourceFile, StateCounts, StateStore, UploadSession,
 };

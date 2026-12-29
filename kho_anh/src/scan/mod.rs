@@ -236,9 +236,13 @@ pub fn mark_root_online(db: &Db, root: &str) -> KhoResult<usize> {
 /// takes minutes on a big external drive. Files that are not media, are gone, or are already indexed with the
 /// same size and modification time are left alone. Returns the paths that were stored.
 pub fn index_files(db: &Db, root: &Path, paths: &[PathBuf], progress: &Progress<'_>) -> KhoResult<Vec<String>> {
+    let clean_root: PathBuf = root.components().collect();
     let found: Vec<Found> = paths
         .iter()
-        .filter_map(|path| found_file(root, path, &fs::metadata(path).ok()?))
+        .filter_map(|path| {
+            let clean: PathBuf = path.components().collect();
+            found_file(&clean_root, &clean, &fs::metadata(&clean).ok()?)
+        })
         .collect();
     let found_paths: Vec<&str> = found.iter().map(|file| file.path.as_str()).collect();
     let existing = store::existing_for(db, &found_paths)?;

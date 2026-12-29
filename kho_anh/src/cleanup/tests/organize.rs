@@ -18,11 +18,16 @@ fn options(layout: OrganizeLayout, include_videos: bool) -> OrganizeOptions {
     }
 }
 
-fn path_of(test: &TestLibrary, id: i64) -> String {
-    let path = test.db.asset_detail(id).unwrap().path;
-    path.strip_prefix(&format!("{}/", test.root.display()))
+fn rel_slash(root: &Path, full: &str) -> String {
+    Path::new(full)
+        .strip_prefix(root)
         .unwrap()
-        .to_string()
+        .to_string_lossy()
+        .replace('\\', "/")
+}
+
+fn path_of(test: &TestLibrary, id: i64) -> String {
+    rel_slash(&test.root, &test.db.asset_detail(id).unwrap().path)
 }
 
 fn exists(test: &TestLibrary, relative: &str) -> bool {
@@ -134,10 +139,7 @@ fn organize_moves_files_keeps_rows_and_can_be_undone() {
     assert_eq!(library.organize_plan_items(5, 100).len(), 2);
     let target = |asset: i64| {
         let item = items.iter().find(|item| item.id == asset).unwrap();
-        item.to
-            .strip_prefix(&format!("{}/", test.root.display()))
-            .unwrap()
-            .to_string()
+        rel_slash(&test.root, &item.to)
     };
     assert_eq!(target(named), "2021/07/IMG_20210704_090807.jpg");
     assert_eq!(target(clash), "2021/07/IMG_20210704_090807 (2).jpg");
@@ -281,8 +283,14 @@ fn known_identical_content_is_left_alone_and_layouts_differ() {
     test.scan();
     let library = open_library(&test);
     let hash = blake3_hex(&picture);
-    let root = test.root.to_str().unwrap();
-    let hashes = ["2021/07/04", "dup"].map(|folder| (format!("{root}/{folder}/IMG_20210704_090807.jpg"), hash.clone()));
+    let hashes = ["2021/07/04", "dup"].map(|folder| {
+        (
+            test.join(&format!("{folder}/IMG_20210704_090807.jpg"))
+                .to_string_lossy()
+                .into_owned(),
+            hash.clone(),
+        )
+    });
     test.db.set_blake3(&hashes).unwrap();
 
     let plan = library
@@ -293,7 +301,7 @@ fn known_identical_content_is_left_alone_and_layouts_differ() {
     let targets: Vec<String> = library
         .organize_plan_items(0, 10)
         .into_iter()
-        .map(|item| item.to.strip_prefix(&format!("{root}/")).unwrap().to_string())
+        .map(|item| rel_slash(&test.root, &item.to))
         .collect();
     // A year from a folder name has no month: the file goes to the year folder.
     assert_eq!(targets, ["2015/scan.jpg", "2020/02/02/VID_20200202_101010.mp4"]);
@@ -303,7 +311,7 @@ fn known_identical_content_is_left_alone_and_layouts_differ() {
     let targets: Vec<String> = library
         .organize_plan_items(0, 10)
         .into_iter()
-        .map(|item| item.to.strip_prefix(&format!("{root}/")).unwrap().to_string())
+        .map(|item| rel_slash(&test.root, &item.to))
         .collect();
     assert_eq!(
         targets,

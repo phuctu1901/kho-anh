@@ -25,6 +25,19 @@ fn text(path: &Path) -> String {
     path.to_str().unwrap().to_string()
 }
 
+fn link_dir(target: &Path, alias: &Path) -> bool {
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(target, alias).unwrap();
+        true
+    }
+    #[cfg(windows)]
+    {
+        // Unprivileged Windows accounts without Developer Mode cannot create symlinks; skip alias assertions then.
+        std::os::windows::fs::symlink_dir(target, alias).is_ok()
+    }
+}
+
 /// The same files reachable through two roots would be listed as duplicates of themselves.
 #[test]
 fn roots_that_contain_or_alias_each_other_are_refused() {
@@ -33,15 +46,20 @@ fn roots_that_contain_or_alias_each_other_are_refused() {
     let inner = test.root.join("2024");
     fs::create_dir_all(&inner).unwrap();
     let alias = test.dir.path().join("alias");
-    std::os::unix::fs::symlink(&test.root, &alias).unwrap();
+    let has_alias = link_dir(&test.root, &alias);
     let other = test.dir.path().join("other");
     fs::create_dir_all(&other).unwrap();
 
-    for clash in [&inner, &alias, &alias.join("2024")] {
+    let mut clashes = vec![inner];
+    if has_alias {
+        clashes.push(alias.clone());
+        clashes.push(alias.join("2024"));
+    }
+    for clash in &clashes {
         let error = library.set_roots(&[text(&test.root), text(clash)]).unwrap_err();
         assert!(error.to_string().contains("trùng hoặc nằm trong nhau"), "{error}");
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
     {
         let shouted = test.dir.path().join("PHOTOS");
         library.set_roots(&[text(&test.root), text(&shouted)]).unwrap_err();
@@ -53,12 +71,15 @@ fn roots_that_contain_or_alias_each_other_are_refused() {
     );
     library.set_roots(&[text(&test.root), text(&other)]).unwrap();
     // An unplugged root is judged by its name.
-    library
-        .set_roots(&[
-            "/Volumes/Gone/photos".to_string(),
-            "/Volumes/Gone/photos/2024".to_string(),
-        ])
-        .unwrap_err();
+    #[cfg(windows)]
+    let unplugged_pair = [r"Z:\Gone\photos".to_string(), r"Z:\Gone\photos\2024".to_string()];
+    #[cfg(not(windows))]
+    let unplugged_pair = [
+        "/Volumes/Gone/photos".to_string(),
+        "/Volumes/Gone/photos/2024".to_string(),
+    ];
+    let err = library.set_roots(&unplugged_pair).unwrap_err();
+    assert!(err.to_string().contains("trùng hoặc nằm trong nhau"), "{err}");
 }
 
 #[test]
@@ -66,14 +87,16 @@ fn a_restore_never_targets_the_library_under_another_spelling() {
     let test = TestLibrary::new();
     let roots = [text(&test.root)];
     let alias = test.dir.path().join("alias");
-    std::os::unix::fs::symlink(&test.root, &alias).unwrap();
+    let has_alias = link_dir(&test.root, &alias);
     let mut inside = vec![
         test.root.join("restore"),
-        alias.join("restore"),
         test.dir.path().to_path_buf(),
         test.root.join("a/../../photos/restore"),
     ];
-    if cfg!(target_os = "macos") {
+    if has_alias {
+        inside.push(alias.join("restore"));
+    }
+    if cfg!(any(target_os = "macos", target_os = "windows")) {
         inside.push(test.dir.path().join("PHOTOS/restore"));
     }
     for target in inside {

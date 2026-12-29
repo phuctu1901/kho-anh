@@ -20,7 +20,7 @@ Máy chủ này chỉ **nhận ảnh**. Nó không phải Immich đầy đủ: b
 
 ## Kết nối
 
-1. Trong Kho Ảnh, mở trang **iPhone**, phần "Qua Wi-Fi bằng app Immich": bấm "Đặt tài khoản…" để đặt e-mail và
+1. Trong Kho Ảnh, mở trang **iPhone**, phần "Qua Wi-Fi bằng app Immich": bấm "Đặt tài khoản..." để đặt e-mail và
    mật khẩu, rồi bật "Nhận ảnh qua Wi-Fi". Trang này hiện sẵn địa chỉ cần gõ (có nút Sao chép), ví dụ
    `http://192.168.1.20:2283`; các địa chỉ khác của máy (tên `.local`, Tailscale) nằm ngay bên dưới.
 2. Mở Immich trên iPhone. Ở ô địa chỉ máy chủ, gõ đầy đủ:
@@ -30,8 +30,8 @@ Máy chủ này chỉ **nhận ảnh**. Nó không phải Immich đầy đủ: b
    ```
 
    **Phải có `http://` ở đầu.** Nếu bỏ, app tự thêm `https://` và sẽ không kết nối được.
-3. iPhone hỏi quyền tìm thiết bị trong mạng nội bộ (Local Network): chọn cho phép. Nếu macOS hỏi có cho Kho Ảnh
-   nhận kết nối đến không: chọn Allow.
+3. iPhone hỏi quyền tìm thiết bị trong mạng nội bộ (Local Network): chọn cho phép. Nếu macOS hoặc Windows Defender Firewall hỏi có cho Kho Ảnh
+   nhận kết nối đến không: chọn Allow (trên Windows tick mạng Private).
 4. Đăng nhập bằng e-mail và mật khẩu đã đặt trên Mac.
 5. Khi app xin quyền truy cập Ảnh, chọn **toàn bộ ảnh** (Full Access). Nếu chỉ cho một phần, app chỉ sao lưu phần
    đó.

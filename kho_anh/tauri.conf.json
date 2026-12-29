@@ -24,10 +24,10 @@
     ],
     "security": {
       "csp": {
-        "default-src": "'self' ipc: http://ipc.localhost",
-        "connect-src": "ipc: http://ipc.localhost",
-        "img-src": "'self' kho: http://kho.localhost data: blob:",
-        "media-src": "kho: http://kho.localhost",
+        "default-src": "'self' ipc: http://ipc.localhost https://ipc.localhost",
+        "connect-src": "ipc: http://ipc.localhost https://ipc.localhost",
+        "img-src": "'self' kho: http://kho.localhost https://kho.localhost data: blob:",
+        "media-src": "kho: http://kho.localhost https://kho.localhost",
         "style-src": "'self' 'unsafe-inline'",
         "font-src": "'self' data:"
       }
@@ -36,7 +36,8 @@
   "bundle": {
     "active": true,
     "targets": [
-      "app"
+      "app",
+      "nsis"
     ],
     "category": "Photography",
     "macOS": {
@@ -47,6 +48,7 @@
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
+      "icons/icon.ico",
       "icons/icon.png"
     ]
   }

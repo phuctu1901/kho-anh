@@ -44,6 +44,10 @@ impl Debounce {
         self.entries.len()
     }
 
+    #[cfg_attr(
+        all(not(target_os = "macos"), not(test)),
+        expect(dead_code, reason = "used by macOS FSEvents replay and unit tests")
+    )]
     pub fn is_empty(&self) -> bool {
         self.entries.is_empty()
     }

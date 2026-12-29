@@ -32,17 +32,30 @@ pub struct ModelFile {
     pub downloaded: u64,
 }
 
-/// Directory holding the downloaded models, laid out as `<root>/<model>/<path>`.
+/// Directory holding the models, laid out as `<root>/<model>/<path>`.
 ///
-/// The app uses `~/Library/Application Support/vn.khoanh.app/models`.
+/// Models can live in the user's app data directory (downloaded on demand) or in a read-only bundled
+/// directory shipped with the installer; `cache_root` overrides where compiled `CoreML` caches are written
+/// when `root` itself should stay untouched.
 #[derive(Debug, Clone)]
 pub struct ModelStore {
     root: PathBuf,
+    cache_root: Option<PathBuf>,
 }
 
 impl ModelStore {
     pub fn new(dir: impl Into<PathBuf>) -> Self {
-        Self { root: dir.into() }
+        Self {
+            root: dir.into(),
+            cache_root: None,
+        }
+    }
+
+    /// Writes compiled model caches (such as `CoreML`) under `dir` unless `<root>/coreml-cache` already exists.
+    #[must_use]
+    pub fn with_cache_dir(mut self, dir: impl Into<PathBuf>) -> Self {
+        self.cache_root = Some(dir.into());
+        self
     }
 
     pub fn root(&self) -> &Path {
@@ -104,7 +117,12 @@ impl ModelStore {
 
     /// Directory for compiled `CoreML` models, so they are not recompiled on every launch.
     pub(crate) fn coreml_cache_dir(&self, model: &str, part: &str) -> PathBuf {
-        self.root.join("coreml-cache").join(model).join(part)
+        let existing = self.root.join("coreml-cache");
+        let base = match &self.cache_root {
+            Some(cache) if !existing.is_dir() => cache.join("coreml-cache"),
+            _ => existing,
+        };
+        base.join(model).join(part)
     }
 
     fn entry_path(&self, entry: &ManifestEntry) -> PathBuf {

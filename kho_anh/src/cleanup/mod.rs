@@ -149,7 +149,7 @@ impl Cleanup {
 /// Tells which indexed files can be read now: not marked offline and below a library root that is mounted.
 /// The index only learns about an unplugged drive at the next scan.
 pub(crate) struct Reachable {
-    roots: Vec<String>,
+    roots: Vec<std::path::PathBuf>,
 }
 
 impl Reachable {
@@ -157,15 +157,15 @@ impl Reachable {
         Ok(Self {
             roots: db
                 .roots()?
-                .iter()
-                .filter(|root| Path::new(root).is_dir())
-                .map(|root| format!("{}/", root.trim_end_matches('/')))
+                .into_iter()
+                .map(std::path::PathBuf::from)
+                .filter(|root| root.is_dir())
                 .collect(),
         })
     }
 
     pub fn online(&self, path: &str, marked_offline: bool) -> bool {
-        !marked_offline && self.roots.iter().any(|root| path.starts_with(root.as_str()))
+        !marked_offline && self.roots.iter().any(|root| Path::new(path).starts_with(root))
     }
 }
 

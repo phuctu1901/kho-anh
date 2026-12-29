@@ -10,7 +10,7 @@ publish = false
 [dependencies]
 fast_image_resize = "6.2.0"
 log = "0.4.35"
-ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "download-binaries", "copy-dylibs", "tls-native", "coreml", "api-31"] }
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "download-binaries", "copy-dylibs", "tls-native", "api-31"] }
 rayon = "1.12"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
@@ -18,6 +18,12 @@ sha2 = "0.11.3"
 thiserror = "2.0"
 tokenizers = { version = "1.0.0", default-features = false, features = ["convert", "bpe"] }
 ureq = { version = "3.6.0", default-features = false, features = ["native-tls"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["coreml"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["directml"] }
 
 [dev-dependencies]
 imagia = { version = "0.2.0", default-features = false, features = ["common", "farbfeld", "raw", "resize", "metadata"] }

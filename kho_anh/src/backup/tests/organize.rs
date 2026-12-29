@@ -47,7 +47,7 @@ fn files_in(root: &Path) -> Vec<String> {
             if path.is_dir() {
                 walk(root, &path, found);
             } else {
-                found.push(path.strip_prefix(root).unwrap().to_string_lossy().into_owned());
+                found.push(path.strip_prefix(root).unwrap().to_string_lossy().replace('\\', "/"));
             }
         }
     }
@@ -66,11 +66,22 @@ fn restore_all(s: &Setup, name: &str) -> Vec<String> {
 
 /// Makes `path` unreadable for one backup run: a run that wanted its content would fail the file.
 fn backup_without_reading(s: &Setup, path: &Path) {
-    let mode = fs::metadata(path).unwrap().permissions();
-    fs::set_permissions(path, std::os::unix::fs::PermissionsExt::from_mode(0o000)).unwrap();
     let objects = s.fake.count("POST", "/upload/");
-    let status = backup_and_wait(&s.library);
-    fs::set_permissions(path, mode).unwrap();
+    #[cfg(unix)]
+    let status = {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = fs::metadata(path).unwrap().permissions();
+        fs::set_permissions(path, fs::Permissions::from_mode(0o000)).unwrap();
+        let status = backup_and_wait(&s.library);
+        fs::set_permissions(path, mode).unwrap();
+        status
+    };
+    #[cfg(windows)]
+    let status = {
+        use std::os::windows::fs::OpenOptionsExt;
+        let _locked = fs::OpenOptions::new().read(true).share_mode(0).open(path).unwrap();
+        backup_and_wait(&s.library)
+    };
     assert_eq!((status.uploaded, status.failed, status.last_error), (2, 0, None));
     assert_eq!(s.fake.objects().len(), 2, "no photo is uploaded again");
     // The manifest and the database snapshot, nothing else.

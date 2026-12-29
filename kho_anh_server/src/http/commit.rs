@@ -138,6 +138,13 @@ fn sink_failed(error: &crate::SinkError) -> ApiError {
     ApiError::internal()
 }
 
+fn join_relative_path(root: &std::path::Path, relative: &str) -> std::path::PathBuf {
+    relative
+        .split('/')
+        .filter(|part| !part.is_empty())
+        .fold(root.to_path_buf(), |acc, part| acc.join(part))
+}
+
 fn stored_file(
     state: &AppState,
     flight: &Flight,
@@ -147,14 +154,18 @@ fn stored_file(
     let root = state.sink.root();
     StoredFile {
         asset_id: row.id.clone(),
-        path: row.relative_path.as_ref().map(|relative| root.join(relative)),
+        path: row
+            .relative_path
+            .as_deref()
+            .map(|relative| join_relative_path(root, relative)),
         original_file_name: row.original_file_name.clone(),
         size: row.size,
         sha1: hex::encode(&row.sha1),
         blake3: row.blake3.clone(),
         file_created_at: row.file_created_at.clone(),
         live_photo_video_id: row.live_photo_video_id.clone(),
-        companion_moved: companion_moved.map(|(from, to)| (root.join(from), root.join(to))),
+        companion_moved: companion_moved
+            .map(|(from, to)| (join_relative_path(root, &from), join_relative_path(root, &to))),
         device: flight.device.clone(),
     }
 }

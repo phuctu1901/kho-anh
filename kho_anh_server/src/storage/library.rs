@@ -241,7 +241,10 @@ impl UploadSink for LibrarySink {
             || dated_folder(taken_at),
             |companion| parent_of(&companion.relative_path).to_string(),
         );
-        let folder = self.root.join(&folder_relative);
+        let folder = folder_relative
+            .split('/')
+            .filter(|part| !part.is_empty())
+            .fold(self.root.clone(), |acc, part| acc.join(part));
         fs::create_dir_all(&folder).map_err(|source| SinkError::io(&folder, source))?;
 
         let slot = pick_slot(&folder, upload)?;

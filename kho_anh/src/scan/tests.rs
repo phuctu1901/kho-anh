@@ -30,15 +30,24 @@ impl TestLibrary {
         Self { dir, root, db }
     }
 
+    pub fn join(&self, relative: &str) -> PathBuf {
+        Path::new(relative)
+            .components()
+            .fold(self.root.clone(), |acc, part| acc.join(part))
+    }
+
     pub fn copy_fixture(&self, fixture: &str, to: &str) -> PathBuf {
-        let target = self.root.join(to);
+        let target = self.join(to);
         fs::create_dir_all(target.parent().unwrap()).unwrap();
-        fs::copy(Path::new(FIXTURES).join(fixture), &target).unwrap();
+        let src = Path::new(fixture)
+            .components()
+            .fold(PathBuf::from(FIXTURES), |acc, part| acc.join(part));
+        fs::copy(src, &target).unwrap();
         target
     }
 
     pub fn write(&self, to: &str, bytes: &[u8]) -> PathBuf {
-        let target = self.root.join(to);
+        let target = self.join(to);
         fs::create_dir_all(target.parent().unwrap()).unwrap();
         fs::write(&target, bytes).unwrap();
         target
@@ -49,7 +58,7 @@ impl TestLibrary {
     }
 
     pub fn id_of(&self, relative: &str) -> i64 {
-        let path = self.root.join(relative);
+        let path = self.join(relative);
         self.db
             .with(|conn| {
                 Ok(conn.query_row(

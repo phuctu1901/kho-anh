@@ -3,7 +3,7 @@ use std::path::PathBuf;
 /// Every failure the crate can report.
 #[derive(Debug, thiserror::Error)]
 pub enum PhoneError {
-    #[error("importing from an iPhone is only supported on macOS")]
+    #[error("importing from an iPhone over USB is only supported on macOS and Windows")]
     Unsupported,
     #[error("the device browser is already running in this process")]
     AlreadyRunning,

@@ -37,12 +37,42 @@ pub fn decode_image(path: &Path, max_pixels: Option<u32>) -> Option<(Image, Opti
     .flatten()
 }
 
+fn tool_binary_name(name: &str) -> String {
+    format!("{name}{}", std::env::consts::EXE_SUFFIX)
+}
+
+fn bundled_tool_dirs(exe: &Path) -> Vec<PathBuf> {
+    let Some(exe_dir) = exe.parent() else {
+        return Vec::new();
+    };
+    vec![exe_dir.to_path_buf(), exe_dir.join("bin"), exe_dir.join("resources")]
+}
+
+#[cfg(windows)]
+fn quiet_command(program: &Path) -> Command {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let mut cmd = Command::new(program);
+    cmd.creation_flags(CREATE_NO_WINDOW);
+    cmd
+}
+
+#[cfg(not(windows))]
+fn quiet_command(program: &Path) -> Command {
+    Command::new(program)
+}
+
 pub fn find_tool(name: &str) -> Option<PathBuf> {
+    let binary = tool_binary_name(name);
+    let bundled = std::env::current_exe()
+        .ok()
+        .map_or_default(|exe| bundled_tool_dirs(&exe));
     let from_path = std::env::var_os("PATH").map_or_default(|paths| std::env::split_paths(&paths).collect::<Vec<_>>());
-    from_path
+    bundled
         .into_iter()
+        .chain(from_path)
         .chain(TOOL_DIRS.iter().map(PathBuf::from))
-        .map(|dir| dir.join(name))
+        .map(|dir| dir.join(&binary))
         .find(|candidate| candidate.is_file())
 }
 
@@ -50,7 +80,7 @@ pub fn find_tool(name: &str) -> Option<PathBuf> {
 pub fn video_frame(path: &Path, bound: u32) -> Option<Image> {
     let ffmpeg = find_tool("ffmpeg")?;
     ["1", "0"].iter().find_map(|seek| {
-        let output = Command::new(&ffmpeg)
+        let output = quiet_command(&ffmpeg)
             .args(["-v", "error", "-ss", seek, "-i"])
             .arg(path)
             .args([
@@ -78,7 +108,7 @@ pub fn video_frame(path: &Path, bound: u32) -> Option<Image> {
 /// Size, duration and creation time through `ffprobe`.
 pub fn probe_video(path: &Path) -> Option<VideoInfo> {
     let ffprobe = find_tool("ffprobe")?;
-    let output = Command::new(ffprobe)
+    let output = quiet_command(&ffprobe)
         .args([
             "-v",
             "error",

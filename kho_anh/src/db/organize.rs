@@ -29,14 +29,14 @@ pub struct OrganizeRow {
 impl Db {
     /// Every indexed file inside `root`, sorted by path.
     pub fn organize_rows(&self, root: &str) -> KhoResult<Vec<OrganizeRow>> {
-        let root = root.trim_end_matches('/');
+        let (from, to) = crate::paths::root_prefix_range(root);
         self.with(|conn| {
             let mut stmt = conn.prepare(
                 "SELECT id, path, file_name, kind, size, taken_at, date_source, blake3, trashed_at IS NOT NULL, \
                  offline, live_photo_video_id, hidden_live_video FROM assets \
                  WHERE path >= ?1 AND path < ?2 ORDER BY path",
             )?;
-            let rows = stmt.query_map(params![format!("{root}/"), format!("{root}0")], |row| {
+            let rows = stmt.query_map(params![from, to], |row| {
                 let kind: String = row.get(3)?;
                 Ok(OrganizeRow {
                     id: row.get(0)?,
@@ -70,9 +70,11 @@ impl Db {
         let folder = part(path.parent().map(std::path::Path::as_os_str))?;
         let file_name = part(path.file_name())?;
         let stem_key = part(path.file_stem())?.to_lowercase();
-        let relative_folder = folder
-            .strip_prefix(root.trim_end_matches('/'))
-            .map_or("", |inside| inside.trim_start_matches('/'));
+        let relative_folder = std::path::Path::new(&folder)
+            .strip_prefix(std::path::Path::new(root))
+            .ok()
+            .and_then(std::path::Path::to_str)
+            .unwrap_or("");
         self.with(|conn| {
             let tx = conn.transaction()?;
             let known: Option<(i64, Option<String>, Option<String>)> = tx

@@ -1,8 +1,10 @@
 use std::path::PathBuf;
 
 use super::*;
-use crate::error::ErrorKind;
-use crate::manifest::{Manifest, ManifestFile, ManifestObject};
+use crate::{
+    error::ErrorKind,
+    manifest::{Manifest, ManifestFile, ManifestObject},
+};
 
 fn source(path: &str, size: u64, mtime_ns: i64) -> SourceFile {
     SourceFile {

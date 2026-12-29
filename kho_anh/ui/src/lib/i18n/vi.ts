@@ -1,5 +1,22 @@
 // Vietnamese UI strings. Add another dictionary with the same shape (`Dict`) to support more languages.
 
+const isWindows =
+  typeof navigator !== 'undefined' && /Win/i.test(navigator.platform || navigator.userAgent);
+
+const osTrash = isWindows ? 'Recycle Bin của Windows' : 'Thùng rác của macOS';
+const osTrashShort = isWindows ? 'Recycle Bin' : 'Thùng rác macOS';
+const osFileManager = isWindows ? 'File Explorer' : 'Finder';
+const osHost = isWindows ? 'máy tính' : 'máy Mac';
+const osSecrets = isWindows ? 'Credential Manager của Windows' : 'Keychain của macOS';
+const osSecretsThis = isWindows ? 'Credential Manager của máy này' : 'Keychain của máy Mac này';
+const osModKey = isWindows ? 'Ctrl' : '⌘';
+const osDelKey = isWindows ? 'Del' : '⌫';
+const osQuit = isWindows ? 'Alt+F4' : 'Cmd+Q';
+const osDataDir = isWindows
+  ? '%LOCALAPPDATA%\\vn.khoanh.app\\'
+  : '~/Library/Application Support/vn.khoanh.app/';
+const osPathPlaceholder = isWindows ? 'D:\\Ảnh' : '/Volumes/…/Ảnh';
+
 export const vi = {
   locale: 'vi-VN',
   appName: 'Kho Ảnh',
@@ -106,7 +123,7 @@ export const vi = {
           { keys: ['Enter'], label: 'Mở ảnh' },
           { keys: ['Dấu cách'], label: 'Chọn hoặc bỏ chọn ảnh' },
           { keys: ['Shift', 'bấm'], label: 'Chọn cả một dải ảnh' },
-          { keys: ['⌘', 'A'], label: 'Chọn mọi ảnh đã tải' },
+          { keys: [osModKey, 'A'], label: 'Chọn mọi ảnh đã tải' },
         ],
       },
       {
@@ -117,7 +134,7 @@ export const vi = {
           { keys: ['I'], label: 'Hiện hoặc ẩn thông tin' },
           { keys: ['+', '−'], label: 'Phóng to, thu nhỏ (0 để về vừa khung)' },
           { keys: ['Dấu cách'], label: 'Phát hoặc dừng video, Live Photo' },
-          { keys: ['⌫'], label: 'Chuyển vào Thùng rác (hoàn tác được)' },
+          { keys: [osDelKey], label: 'Chuyển vào Thùng rác (hoàn tác được)' },
         ],
       },
     ],
@@ -168,7 +185,7 @@ export const vi = {
     addToAlbum: 'Thêm vào album',
     trash: 'Chuyển vào Thùng rác',
     restore: 'Khôi phục',
-    deleteForever: 'Chuyển vào Thùng rác macOS',
+    deleteForever: `Chuyển vào ${osTrashShort}`,
     label: 'Thao tác với ảnh đã chọn',
     removeFromAlbum: 'Gỡ khỏi album',
     selectAll: 'Chọn tất cả',
@@ -181,7 +198,7 @@ export const vi = {
     restored: (n: number) => `Đã khôi phục ${n} mục`,
     addedToAlbum: (n: number, album: string) => `Đã thêm ${n} mục vào "${album}"`,
     removedFromAlbum: (n: number) => `Đã gỡ ${n} mục khỏi album`,
-    emptied: (n: number) => `Đã chuyển ${n} tệp vào Thùng rác của macOS`,
+    emptied: (n: number) => `Đã chuyển ${n} tệp vào ${osTrash}`,
     emptyErrors: (n: number) => `${n} tệp không chuyển được`,
     rootsSaved: 'Đã lưu thư mục thư viện, đang quét…',
     error: 'Có lỗi xảy ra',
@@ -229,15 +246,15 @@ export const vi = {
     empty: 'Thùng rác trống',
     emptyHint: 'Ảnh bạn chuyển vào Thùng rác sẽ nằm ở đây, và khôi phục được bất cứ lúc nào, cho đến khi bạn dọn sạch.',
     info:
-      'Ảnh trong Thùng rác chỉ bị ẩn khỏi thư viện; tệp gốc vẫn nằm nguyên trên ổ đĩa và khôi phục được bất cứ lúc nào. Chỉ khi bạn "Dọn sạch thùng rác", tệp mới được chuyển sang Thùng rác của macOS.',
+      `Ảnh trong Thùng rác chỉ bị ẩn khỏi thư viện; tệp gốc vẫn nằm nguyên trên ổ đĩa và khôi phục được bất cứ lúc nào. Chỉ khi bạn "Dọn sạch thùng rác", tệp mới được chuyển sang ${osTrash}.`,
     restoreAll: 'Khôi phục tất cả',
     emptyAll: 'Dọn sạch thùng rác',
     confirmTitle: 'Dọn sạch thùng rác?',
     confirmBody: (n: number) =>
-      `${n.toLocaleString('vi-VN')} tệp sẽ được chuyển vào Thùng rác của macOS và gỡ khỏi Kho Ảnh. ` +
-      'Bạn vẫn lấy lại được trong Thùng rác của macOS cho đến khi dọn Thùng rác ở đó.',
-    confirmSelectedTitle: 'Chuyển vào Thùng rác macOS?',
-    confirmButton: 'Chuyển vào Thùng rác macOS',
+      `${n.toLocaleString('vi-VN')} tệp sẽ được chuyển vào ${osTrash} và gỡ khỏi Kho Ảnh. ` +
+      `Bạn vẫn lấy lại được trong ${osTrash} cho đến khi dọn Thùng rác ở đó.`,
+    confirmSelectedTitle: `Chuyển vào ${osTrashShort}?`,
+    confirmButton: `Chuyển vào ${osTrashShort}`,
   },
 
   people: {
@@ -323,8 +340,8 @@ export const vi = {
     restore: 'Khôi phục',
     addToAlbum: 'Thêm vào album',
     info: 'Thông tin',
-    reveal: 'Hiện trong Finder',
-    revealOffline: 'Cắm ổ đĩa thư viện để mở tệp này trong Finder',
+    reveal: `Hiện trong ${osFileManager}`,
+    revealOffline: `Cắm ổ đĩa thư viện để mở tệp này trong ${osFileManager}`,
     spaceKey: 'Dấu cách',
     playLive: 'Phát Live Photo',
     stopLive: 'Dừng Live Photo',
@@ -368,7 +385,7 @@ export const vi = {
     loadError: 'Không đọc được danh sách thiết bị',
     noDevice: 'Chưa thấy iPhone nào',
     noDeviceSteps: [
-      'Cắm iPhone vào máy Mac bằng cáp',
+      `Cắm iPhone vào ${osHost} bằng cáp`,
       'Mở khoá iPhone',
       'Bấm "Tin cậy" khi iPhone hỏi "Tin cậy máy tính này?"',
     ],
@@ -427,17 +444,17 @@ export const vi = {
     undone: 'Đã gỡ',
     undoTitle: 'Gỡ lần nhập này?',
     undoBody: (n: number, device: string, date: string) =>
-      `${n.toLocaleString('vi-VN')} tệp đã nhập từ "${device}" lúc ${date} sẽ được chuyển vào Thùng rác của macOS ` +
+      `${n.toLocaleString('vi-VN')} tệp đã nhập từ "${device}" lúc ${date} sẽ được chuyển vào ${osTrash} ` +
       'và gỡ khỏi Kho Ảnh. Ảnh trên iPhone không bị đụng tới. ' +
-      'Bạn vẫn lấy lại được tệp trong Thùng rác của macOS cho đến khi dọn Thùng rác ở đó.',
-    undoDone: (n: number) => `Đã chuyển ${n.toLocaleString('vi-VN')} tệp vào Thùng rác của macOS`,
+      `Bạn vẫn lấy lại được tệp trong ${osTrash} cho đến khi dọn Thùng rác ở đó.`,
+    undoDone: (n: number) => `Đã chuyển ${n.toLocaleString('vi-VN')} tệp vào ${osTrash}`,
   },
 
   wifi: {
     usbSection: 'Qua cáp USB',
     section: 'Qua Wi-Fi bằng app Immich',
     intro:
-      'Cài app Immich trên iPhone, trỏ nó về máy Mac này, và ảnh, video, Live Photo tự chép về thư viện Kho Ảnh mỗi khi hai máy cùng mạng. Kho Ảnh phải đang mở.',
+      `Cài app Immich trên iPhone, trỏ nó về ${osHost} này, và ảnh, video, Live Photo tự chép về thư viện Kho Ảnh mỗi khi hai máy cùng mạng. Kho Ảnh phải đang mở.`,
     loadError: 'Không đọc được trạng thái sao lưu qua Wi-Fi',
     enable: 'Nhận ảnh qua Wi-Fi',
     stateOff: 'Đang tắt. Điện thoại không kết nối được.',
@@ -447,9 +464,9 @@ export const vi = {
     stateFailed: 'Chưa chạy được.',
     address: 'Địa chỉ gõ vào app Immich',
     addressHint: 'Gõ đủ cả "http://". Nếu bỏ, app tự thêm "https://" và sẽ không kết nối được.',
-    otherAddresses: 'Địa chỉ khác của máy Mac này (tên máy, Tailscale, mạng dây)',
-    noAddress: 'Máy Mac chưa nối mạng nào nên chưa có địa chỉ cho điện thoại.',
-    localOnlyAddress: 'Đang chỉ nhận kết nối từ chính máy Mac này; điện thoại chưa kết nối được.',
+    otherAddresses: `Địa chỉ khác của ${osHost} này (tên máy, Tailscale, mạng dây)`,
+    noAddress: `Máy chưa nối mạng nào nên chưa có địa chỉ cho điện thoại.`,
+    localOnlyAddress: `Đang chỉ nhận kết nối từ chính ${osHost} này; điện thoại chưa kết nối được.`,
     copy: 'Sao chép',
     copied: 'Đã sao chép địa chỉ',
     copyFailed: 'Không sao chép được, hãy bôi đen rồi chép tay',
@@ -488,10 +505,10 @@ export const vi = {
     revokeAll: 'Thu hồi tất cả…',
     revokeTitle: 'Thu hồi thiết bị này?',
     revokeBody: (name: string) =>
-      `"${name}" sẽ bị đăng xuất và phải gõ lại mật khẩu mới sao lưu tiếp được. Ảnh đã nhận về máy Mac không bị đụng tới. Nếu mất điện thoại, hãy đổi cả mật khẩu.`,
+      `"${name}" sẽ bị đăng xuất và phải gõ lại mật khẩu mới sao lưu tiếp được. Ảnh đã nhận về ${osHost} không bị đụng tới. Nếu mất điện thoại, hãy đổi cả mật khẩu.`,
     revokeAllTitle: 'Thu hồi mọi thiết bị?',
     revokeAllBody:
-      'Mọi điện thoại sẽ bị đăng xuất và phải gõ lại mật khẩu mới sao lưu tiếp được. Ảnh đã nhận về máy Mac không bị đụng tới.',
+      `Mọi điện thoại sẽ bị đăng xuất và phải gõ lại mật khẩu mới sao lưu tiếp được. Ảnh đã nhận về ${osHost} không bị đụng tới.`,
     revokeButton: 'Thu hồi',
     revoked: 'Đã thu hồi',
     options: 'Tuỳ chọn',
@@ -508,26 +525,28 @@ export const vi = {
     scopeLocal: 'Chỉ máy này',
     stepsTitle: 'Kết nối iPhone lần đầu',
     steps: [
-      'Cài app Immich (bản 4.x) từ App Store. iPhone và máy Mac dùng chung một mạng Wi-Fi.',
+      `Cài app Immich (bản 4.x) từ App Store. iPhone và ${osHost} dùng chung một mạng Wi-Fi.`,
       'Mở Immich, gõ địa chỉ ở trên vào ô địa chỉ máy chủ, đủ cả "http://".',
-      'Khi iPhone hỏi quyền tìm thiết bị trong mạng nội bộ (Local Network), chọn Cho phép. Nếu macOS hỏi có cho Kho Ảnh nhận kết nối đến không, chọn Allow.',
+      isWindows
+        ? 'Khi iPhone hỏi quyền tìm thiết bị trong mạng nội bộ (Local Network), chọn Cho phép. Nếu Windows Defender Firewall hỏi quyền mạng cho Kho Ảnh, tick Private networks và bấm Allow access.'
+        : 'Khi iPhone hỏi quyền tìm thiết bị trong mạng nội bộ (Local Network), chọn Cho phép. Nếu macOS hỏi có cho Kho Ảnh nhận kết nối đến không, chọn Allow.',
       'Đăng nhập bằng e-mail và mật khẩu đã đặt ở đây. Khi app xin quyền truy cập Ảnh, chọn toàn bộ ảnh.',
-      'Mở trang sao lưu (biểu tượng đám mây), chọn album cần sao lưu (Recents để lấy tất cả) rồi bật sao lưu. Lần đầu hãy thử vài ảnh và kiểm tra trên Mac trước.',
+      `Mở trang sao lưu (biểu tượng đám mây), chọn album cần sao lưu (Recents để lấy tất cả) rồi bật sao lưu. Lần đầu hãy thử vài ảnh và kiểm tra trên ${osHost} trước.`,
     ],
     cautionsTitle: 'Cần biết trước khi dùng',
     cautions: [
       'Đường truyền là HTTP thường, không mã hoá: chỉ dùng trong mạng Wi-Fi nhà hoặc qua Tailscale. Đừng mở cổng này ra Internet.',
-      'Đừng bật "giải phóng dung lượng" (xoá ảnh trên iPhone sau khi sao lưu) trong Immich khi máy Mac chưa có bản sao lưu Google Drive: lúc đó máy Mac giữ bản duy nhất.',
-      'Không xem được thư viện trên điện thoại: app Immich chỉ gửi ảnh về, ảnh đã nằm trên Mac thì xem trong Kho Ảnh.',
+      `Đừng bật "giải phóng dung lượng" (xoá ảnh trên iPhone sau khi sao lưu) trong Immich khi ${osHost} chưa có bản sao lưu Google Drive: lúc đó ${osHost} giữ bản duy nhất.`,
+      `Không xem được thư viện trên điện thoại: app Immich chỉ gửi ảnh về, ảnh đã nằm trên ${osHost} thì xem trong Kho Ảnh.`,
     ],
-    untested: 'Tính năng mới, chưa thử với iPhone thật: lần đầu hãy sao lưu vài ảnh rồi kiểm tra trên Mac.',
+    untested: `Tính năng mới, chưa thử với iPhone thật: lần đầu hãy sao lưu vài ảnh rồi kiểm tra trên ${osHost}.`,
     undoNote: ' Điện thoại sẽ coi các tệp này là chưa sao lưu và gửi lại ở lần sao lưu sau.',
   },
 
   backup: {
     title: 'Sao lưu lên Google Drive',
     intro:
-      'Ảnh được mã hoá ngay trên máy Mac rồi mới tải lên. Google chỉ thấy dữ liệu đã mã hoá, kể cả tên tệp.',
+      `Ảnh được mã hoá ngay trên ${osHost} rồi mới tải lên. Google chỉ thấy dữ liệu đã mã hoá, kể cả tên tệp.`,
     loadError: 'Không đọc được trạng thái sao lưu',
     change: 'Đổi',
     done: 'Xong',
@@ -536,10 +555,10 @@ export const vi = {
     clientBody:
       'Google yêu cầu mỗi ứng dụng có một "OAuth client". Bạn tự tạo client trong Google Cloud của mình ' +
       'để việc sao lưu không phụ thuộc bên thứ ba. Kho Ảnh chỉ xin quyền thấy những tệp do chính nó tạo ra trên Drive.',
-    clientSet: 'Đã lưu OAuth client. Client secret nằm trong Keychain của macOS.',
+    clientSet: `Đã lưu OAuth client. Client secret nằm trong ${osSecrets}.`,
     clientId: 'Client ID',
     clientSecret: 'Client secret',
-    clientSecretHint: 'Client secret được cất vào Keychain và không bao giờ hiện lại ở đây.',
+    clientSecretHint: `Client secret được cất vào ${osSecrets} và không bao giờ hiện lại ở đây.`,
     clientSave: 'Lưu',
     clientSaved: 'Đã lưu OAuth client',
     guideSummary: 'Hướng dẫn tạo OAuth client (khoảng 10 phút)',
@@ -552,7 +571,7 @@ export const vi = {
         'Nếu để ở "Testing", Google bắt đăng nhập lại sau mỗi 7 ngày.',
       'Vào "Google Auth Platform" → "Clients" → "Create Client", chọn loại "Desktop app". ' +
         'Chép ngay "Client ID" và "Client secret" (secret chỉ hiện đầy đủ một lần) rồi dán vào hai ô bên dưới.',
-      'Cất Client ID và Client secret cùng chỗ với mã khôi phục: khôi phục trên máy Mac khác cần đúng OAuth client này ' +
+      'Cất Client ID và Client secret cùng chỗ với mã khôi phục: khôi phục trên máy khác cần đúng OAuth client này ' +
         '(cùng dự án Google Cloud), nếu không Drive sẽ hiện như trống.',
     ],
 
@@ -568,9 +587,9 @@ export const vi = {
 
     keyTitle: 'Khoá mã hoá',
     keyBody:
-      'Khoá được sinh ngẫu nhiên và cất trong Keychain của máy Mac này. ' +
+      `Khoá được sinh ngẫu nhiên và cất trong ${osSecretsThis}. ` +
       'Khi tạo khoá, bạn nhận một mã khôi phục để giải mã bản sao lưu trên máy khác.',
-    keySet: 'Khoá mã hoá đang nằm trong Keychain của máy Mac này.',
+    keySet: `Khoá mã hoá đang nằm trong ${osSecretsThis}.`,
     createKey: 'Tạo khoá mã hoá',
     haveCode: 'Tôi đã có mã khôi phục',
     importHint: 'Dán mã khôi phục bạn đã cất khi tạo khoá lần trước.',
@@ -579,9 +598,9 @@ export const vi = {
     keyImported: 'Đã nhập khoá từ mã khôi phục',
 
     recoveryTitle: 'Mã khôi phục của bạn',
-    recoveryOnce: 'Mã này chỉ hiện một lần duy nhất. Hãy cất nó ở nơi khác ngoài máy Mac này, ví dụ trình quản lý mật khẩu.',
+    recoveryOnce: `Mã này chỉ hiện một lần duy nhất. Hãy cất nó ở nơi khác ngoài ${osHost} này, ví dụ trình quản lý mật khẩu.`,
     recoveryWarning:
-      'Nếu mất cả Keychain của máy Mac này lẫn mã khôi phục, không ai giải mã được bản sao lưu nữa, ' +
+      `Nếu mất cả ${osSecretsThis} lẫn mã khôi phục, không ai giải mã được bản sao lưu nữa, ` +
       'kể cả Google và người làm ra Kho Ảnh.',
     recoveryCopy: 'Sao chép',
     recoveryCopied: 'Đã sao chép mã khôi phục',
@@ -673,11 +692,11 @@ export const vi = {
       done: 'Đã lưu bản chụp thành tệp:',
       untouched: 'Tệp này chưa được dùng. Kho Ảnh vẫn chạy với cơ sở dữ liệu hiện tại.',
       error: 'Chưa tải được bản chụp',
-      howTitle: 'Cách dùng tệp này trên máy Mac mới',
+      howTitle: `Cách dùng tệp này trên ${osHost} mới`,
       howSteps: [
         'Trên máy mới: cài Kho Ảnh, nhập lại OAuth client, đăng nhập Google và nhập mã khôi phục. Khôi phục ảnh vào một thư mục, rồi tải bản chụp này vào một thư mục khác.',
-        'Thoát hẳn Kho Ảnh (Cmd+Q).',
-        'Mở thư mục ~/Library/Application Support/vn.khoanh.app/. Chuyển các tệp library.db, library.db-wal và library.db-shm sang chỗ khác để dự phòng.',
+        `Thoát hẳn Kho Ảnh (${osQuit}).`,
+        `Mở thư mục ${osDataDir}. Chuyển các tệp library.db, library.db-wal và library.db-shm sang chỗ khác để dự phòng.`,
         'Chép tệp bản chụp vào thư mục đó và đổi tên thành library.db. Không chép kèm tệp -wal hay -shm. Giữ nguyên backup-state.db.',
         'Đặt ảnh đã khôi phục vào đúng đường dẫn như trên máy cũ (ví dụ ổ ngoài cùng tên, cùng thư mục). Đừng đổi thư mục thư viện trong Cài đặt để "chữa": ảnh sẽ bị coi là ảnh mới và mất album.',
         'Mở Kho Ảnh và bấm "Quét thư viện". Ảnh thu nhỏ được tạo lại; album, yêu thích, người và kết quả AI được giữ.',
@@ -834,7 +853,7 @@ export const vi = {
       'Không tìm thấy bản tốt. Nếu dọn Thùng rác sau khi bỏ những ảnh này, bạn có thể mất chúng. Hãy thử mở tệp bằng ứng dụng khác trước.',
     selectReliable: 'Chọn ảnh có bản tốt đáng tin',
     noReliable: 'Không có ảnh hỏng nào có bản tốt đáng tin.',
-    reveal: 'Hiện trong Finder',
+    reveal: `Hiện trong ${osFileManager}`,
     confirmBrokenRisky: (n: number) =>
       `Lưu ý: ${n.toLocaleString('vi-VN')} mục trong số này không có bản tốt đáng tin. `,
 
@@ -860,7 +879,7 @@ export const vi = {
       undated: 'Thư mục cho ảnh không rõ ngày',
       undatedHint: 'Ảnh không xác định được ngày chụp được gom vào thư mục này.',
       undatedDefault: 'Không rõ ngày',
-      undatedInvalid: 'Tên thư mục không được để trống và không chứa dấu "/" hay ":".',
+      undatedInvalid: 'Tên thư mục không được để trống và không chứa các ký tự / \\ : * ? " < > |.',
       includeVideos: 'Sắp xếp cả video',
       includeVideosHint: 'Tắt để chỉ chuyển ảnh, video ở nguyên chỗ cũ.',
       preview: 'Xem kế hoạch',
@@ -922,7 +941,7 @@ export const vi = {
       'Tệp chỉ đổi chỗ khi chính bạn dùng "Sắp xếp thư mục" trong mục Dọn dẹp, và lần nào cũng hoàn tác được.',
     addFolder: 'Thêm thư mục',
     pastePath: 'Hoặc dán đường dẫn thư mục',
-    pathPlaceholder: '/Volumes/…/Ảnh',
+    pathPlaceholder: osPathPlaceholder,
     add: 'Thêm',
     remove: 'Gỡ khỏi thư viện',
     noRoots: 'Chưa có thư mục nào',

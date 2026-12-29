@@ -1,11 +1,12 @@
 # kho_anh_iphone
 
 Imports photos and videos from a USB-connected iPhone into the Kho Ảnh library through Apple's `ImageCaptureCore`
-(what Image Capture.app uses); no Tauri dependency, no iOS app. Read-only towards the phone: never add a call that
-deletes, renames, uploads to or syncs the device.
+on macOS and Windows Portable Devices (WPD COM, `GENERIC_READ`) on Windows; no Tauri dependency, no iOS app.
+Read-only towards the phone: never add a call that deletes, renames, uploads to or syncs the device.
 
-- `PhoneSource` (`src/device.rs`) is the seam: `ImageCaptureSource` (`src/macos/`) is the real device,
-  `tests/common/mod.rs` has the fake one. Planning, engine and journal are plain Rust and run without hardware.
+- `PhoneSource` (`src/device.rs`) is the seam: `ImageCaptureSource` (`src/macos/` on macOS, `src/windows/` on
+  Windows) is the real device, `tests/common/mod.rs` has the fake one. Planning, engine and journal are plain Rust
+  and run without hardware.
 - `ImageCaptureCore` objects live on the main thread only (`src/macos/main_thread.rs`); other threads reach them
   through closures on the main dispatch queue and the mutex-protected `Shared` state. Read the threading section
   of `docs/ARCHITECTURE.md` before touching `src/macos/`.

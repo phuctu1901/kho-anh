@@ -6,7 +6,7 @@ Client-side encrypted backup of the Kho Ảnh library to Google Drive and restor
 - Google Cloud steps for the owner (Vietnamese) and the 7-day refresh token trap: `docs/GOOGLE_SETUP.md`.
 - Format compatibility is a promise: an object downloaded by hand must decrypt with the stock `age` CLI and the recovery code. `ObjectId` derivation and the manifest wire format are pinned by tests; changing either orphans existing backups.
 - Append-only: nothing on Drive is deleted outside `BackupEngine::prune`, except superseded manifests, superseded database snapshots and an upload whose MD5 did not match.
-- Never log or print recovery codes, tokens or client secrets. Tests use `MemorySecretStore`; the one Keychain test is `#[ignore]`d and uses its own service name, never `vn.khoanh.app`.
+- Never log or print recovery codes, tokens or client secrets. Tests use `MemorySecretStore`; the Keychain and Windows Credential Manager tests are `#[ignore]`d and use their own service name, never `vn.khoanh.app`.
 - Tests run against a fake Drive in `tests/integration/fake/` (fault injection: cut uploads and downloads, 5xx, expired tokens, corrupt MD5). Real Google: `examples/drive_smoke.rs` with `KHO_ANH_GOOGLE_CLIENT_ID` / `KHO_ANH_GOOGLE_CLIENT_SECRET`.
 - Throughput: `cargo run --release -p kho_anh_backup --example encrypt_bench`.
 

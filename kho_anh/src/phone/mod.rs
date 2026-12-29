@@ -141,7 +141,8 @@ impl Library {
     /// [`Library::import_target`] without asking whether the library root can be reached now.
     pub(crate) fn import_target_unchecked(&self, requested: Option<&str>) -> KhoResult<ImportTarget> {
         let roots = self.db.roots()?;
-        let target = match requested.map(|path| path.trim().trim_end_matches('/')) {
+        let cleaned = requested.map(crate::paths::clean_root).filter(|path| !path.is_empty());
+        let target = match cleaned.as_deref() {
             None => roots.first().map(|root| ImportTarget {
                 root: PathBuf::from(root),
                 destination: PathBuf::from(root),

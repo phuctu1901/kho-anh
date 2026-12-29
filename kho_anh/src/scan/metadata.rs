@@ -80,7 +80,7 @@ fn read_exif(path: &Path, size: u64) -> (Option<Exif>, Option<Vec<u8>>) {
 fn read_image(path: &Path, size: u64) -> (FileMeta, Option<String>) {
     let (exif, bytes) = read_exif(path, size);
     let (width, height) = media::image_dimensions(path)
-        .or_else(|| bytes.as_deref().and_then(|b| jpeg_dimensions(b, exif.as_ref())))
+        .or_else(|| bytes.as_deref().and_then(|b| header_dimensions(b, exif.as_ref())))
         .unwrap_or((0, 0));
     let mut meta = FileMeta {
         width,
@@ -108,14 +108,13 @@ fn read_image(path: &Path, size: u64) -> (FileMeta, Option<String>) {
     (meta, date)
 }
 
-/// Header-only size for JPEG when the platform has no image reader; other formats are measured when thumbnailed.
-fn jpeg_dimensions(bytes: &[u8], exif: Option<&Exif>) -> Option<(u32, u32)> {
-    if imagia::Format::detect(bytes) != Some(imagia::Format::Jpeg) {
-        return None;
-    }
+/// Header-only size through `imagia::info` when the platform has no native image reader (Windows/Linux).
+fn header_dimensions(bytes: &[u8], exif: Option<&Exif>) -> Option<(u32, u32)> {
     let info = catch_unwind(AssertUnwindSafe(|| imagia::info(bytes).ok()))
         .ok()
         .flatten()?;
+    // `imagia::info` reads raw container dimensions; swap for EXIF 90/270-degree orientations unless the
+    // container (e.g. HEIC `irot`) already reported upright sides without an EXIF orientation tag.
     let swaps = matches!(exif.and_then(Exif::orientation), Some(5..=8));
     Some(if swaps {
         (info.height, info.width)

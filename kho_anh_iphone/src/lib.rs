@@ -21,9 +21,11 @@ mod library;
 #[cfg(target_os = "macos")]
 mod macos;
 mod model;
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
 mod other_os;
 mod plan;
+#[cfg(target_os = "windows")]
+mod windows;
 
 pub use dates::{TAKEN_AT_FORMAT, UNDATED_FOLDER, format_taken_at};
 pub use device::PhoneSource;
@@ -35,6 +37,8 @@ pub use library::{LibraryIndex, MemoryLibraryIndex};
 #[cfg(target_os = "macos")]
 pub use macos::{ImageCaptureSource, run_main_loop};
 pub use model::{DeviceItem, ImportPlan, ImportRecord, ImportStage, ImportStatus, ItemKind, PhoneDevice};
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
 pub use other_os::{ImageCaptureSource, run_main_loop};
 pub use plan::{Decision, DetailedPlan, FREE_SPACE_RESERVE, PlannedGroup, PlannedItem, plan_import};
+#[cfg(target_os = "windows")]
+pub use windows::{ImageCaptureSource, run_main_loop};

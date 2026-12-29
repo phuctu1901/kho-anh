@@ -130,11 +130,7 @@ impl Library {
     fn backup_sources(&self) -> KhoResult<Vec<SourceFile>> {
         let roots = self.db.roots()?;
         let labels = RootLabels::new(&roots);
-        let reachable: Vec<String> = roots
-            .iter()
-            .filter(|root| Path::new(root).is_dir())
-            .map(|root| format!("{}/", root.trim_end_matches('/')))
-            .collect();
+        let reachable: Vec<PathBuf> = roots.iter().map(PathBuf::from).filter(|root| root.is_dir()).collect();
         if reachable.is_empty() && !roots.is_empty() {
             return Err(message("Không truy cập được thư mục thư viện (ổ đĩa chưa được cắm?)"));
         }
@@ -142,7 +138,7 @@ impl Library {
             .db
             .backup_sources()?
             .into_iter()
-            .filter(|(path, _, _)| reachable.iter().any(|root| path.starts_with(root.as_str())))
+            .filter(|(path, _, _)| reachable.iter().any(|root| Path::new(path).starts_with(root)))
             .filter_map(|(path, size, mtime_ns)| {
                 Some(SourceFile {
                     relative_path: labels.relative(&path)?,

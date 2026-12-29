@@ -53,7 +53,7 @@
   const running = $derived(cleanup.runningTool === 'organize');
   const otherTool = $derived(cleanup.runningTool && cleanup.runningTool !== 'organize' ? cleanup.runningTool : null);
   const indexing = $derived(library.status?.running ?? false);
-  const folderValid = $derived(undatedFolder.trim() !== '' && !/[/:]/.test(undatedFolder));
+  const folderValid = $derived(undatedFolder.trim() !== '' && !/[\\/:*?"<>|]/.test(undatedFolder));
   const outcome = $derived(showOutcome ? cleanup.outcome('organize') : null);
   const busyReason = $derived(
     otherTool ? t.cleanup.otherRunning(t.cleanup.tool[otherTool]) : indexing ? t.cleanup.indexRunning : null,

@@ -5477,6 +5477,7 @@ dependencies = [
  "objc2-core-services",
  "objc2-foundation 0.3.2",
  "objc2-image-io",
+ "open",
  "rayon",
  "regex",
  "rusqlite",
@@ -5492,6 +5493,7 @@ dependencies = [
  "ureq",
  "url",
  "walkdir",
+ "windows",
 ]
 
 [[package]]
@@ -5514,6 +5516,7 @@ dependencies = [
  "thiserror 2.0.21",
  "ureq",
  "url",
+ "windows",
 ]
 
 [[package]]
@@ -5535,6 +5538,7 @@ dependencies = [
  "serde_json",
  "tempfile",
  "thiserror 2.0.21",
+ "windows",
 ]
 
 [[package]]
@@ -5581,6 +5585,7 @@ dependencies = [
  "tokio",
  "tokio-tungstenite 0.26.2",
  "uuid",
+ "windows",
 ]
 
 [[package]]
