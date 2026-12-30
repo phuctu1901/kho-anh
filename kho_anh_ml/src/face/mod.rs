@@ -51,9 +51,17 @@ impl FaceAnalyzer {
             backend,
             &store.coreml_cache_dir(FACE_MODEL, "detection"),
         )?;
+        // `buffalo_l/recognition/model.onnx` ends with a 2-D `[N, 512]` BatchNormalization node
+        // (`BatchNormalization_129`) that ONNX Runtime's DirectML execution provider rejects with `0x80070057`
+        // (`E_INVALIDARG`), failing every photo that contains a face. Keep full-frame SCRFD detection on the GPU
+        // and run the small 112x112 aligned crop recognizer on CPU when `DirectMl` is selected.
+        let recognizer_backend = match backend {
+            Backend::DirectMl => Backend::Cpu,
+            other => other,
+        };
         let recognizer = SharedSession::load(
             &store.require(FACE_MODEL, FACE_RECOGNITION)?,
-            backend,
+            recognizer_backend,
             &store.coreml_cache_dir(FACE_MODEL, "recognition"),
         )?;
         Ok(Self {

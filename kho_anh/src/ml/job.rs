@@ -197,10 +197,10 @@ impl Library {
         }
     }
 
-    /// Decodes a batch in parallel on the low-priority pool; files that cannot be decoded are marked like a
+    /// Decodes a batch in parallel on the dedicated AI decode pool; files that cannot be decoded are marked like a
     /// failed thumbnail so they are not tried again.
     fn decode_batch<'a>(&self, chunk: &'a [MlJob]) -> Vec<Decoded<'a>> {
-        let decoded: Vec<(&MlJob, Result<(Image, Option<(u32, u32)>), RenderError>)> = self.background.install(|| {
+        let decoded: Vec<(&MlJob, Result<(Image, Option<(u32, u32)>), RenderError>)> = self.ml_decode.install(|| {
             chunk
                 .par_iter()
                 .map(|job| {
@@ -242,7 +242,7 @@ impl Library {
             .map(|(id, score, embedding)| ((id, score), embedding))
             .unzip();
         let assignments = self
-            .background
+            .ml_decode
             .install(|| cluster_faces(&embeddings, &people, DEFAULT_MAX_DISTANCE, DEFAULT_MIN_FACES));
         let created = self.db.apply_face_assignments(&scores, &assignments)?;
         log::info!(

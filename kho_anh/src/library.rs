@@ -56,9 +56,11 @@ pub struct Library {
     listener: Mutex<Option<StatusListener>>,
     /// Requests from the UI: as many threads as cores, default priority.
     interactive: rayon::ThreadPool,
-    /// Thumbnails after indexing and AI decoding: a few threads at utility priority. The library drive, not the
-    /// CPU, limits this work, and the workers also step aside for interactive requests (`priority`).
+    /// Thumbnails after indexing: a few threads at utility priority. The library drive, not the CPU, limits this
+    /// work, and the workers also step aside for interactive requests (`priority`).
     pub(crate) background: rayon::ThreadPool,
+    /// Separate low-priority pool for AI image decoding and face clustering so long thumbnail runs never starve AI.
+    pub(crate) ml_decode: rayon::ThreadPool,
 }
 
 #[derive(Default)]
@@ -135,6 +137,7 @@ impl Library {
             listener: Mutex::new(None),
             interactive: build_pool("render", cores, false)?,
             background: build_pool("pregen", (cores / 2).clamp(1, BACKGROUND_THREADS), true)?,
+            ml_decode: build_pool("ml-decode", (cores / 2).clamp(1, BACKGROUND_THREADS), true)?,
         })
     }
 
@@ -252,7 +255,16 @@ impl Library {
             .spawn(move || {
                 let activity = crate::activity::Activity::begin("Indexing the photo library");
                 let event_id = Watch::event_id_now();
-                let indexed = library.run_scan(only.as_deref());
+                let indexed = library.scan_only(only.as_deref());
+                if indexed.is_ok() && library.ml.models_ready() {
+                    // Start GPU AI analysis right after metadata indexing finishes (seconds) instead of blocking it
+                    // behind a 30-40 minute thumbnail pre-generation pass.
+                    library.start_ml();
+                }
+                let indexed = indexed.and_then(|walked| {
+                    library.pregenerate_thumbs()?;
+                    Ok(walked)
+                });
                 drop(activity);
                 // Told before the slot is free, so the watcher never asks for the scan that just ended.
                 if let Ok(walked) = &indexed {
@@ -285,12 +297,13 @@ impl Library {
 
     /// The whole indexing job on the calling thread.
     pub fn run_index(&self) -> KhoResult<()> {
-        self.run_scan(None).map(drop)
+        self.scan_only(None)?;
+        self.pregenerate_thumbs()
     }
 
     /// Scans `only` these roots, or every root and drops rows of folders that are no longer roots. Returns the
     /// roots that were walked to the end.
-    fn run_scan(&self, only: Option<&[String]>) -> KhoResult<Vec<String>> {
+    fn scan_only(&self, only: Option<&[String]>) -> KhoResult<Vec<String>> {
         let all_roots = self.db.roots()?;
         let roots = only.unwrap_or(&all_roots);
         let started = Instant::now();
@@ -321,7 +334,6 @@ impl Library {
         self.db.note_full_scan(&walked, now.timestamp())?;
         self.db.set_last_indexed_at(&crate::db::now_local())?;
         log::info!("Scan of {roots:?} finished in {:?}", started.elapsed());
-        self.pregenerate_thumbs()?;
         Ok(walked)
     }
 

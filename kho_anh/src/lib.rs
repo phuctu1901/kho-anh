@@ -190,6 +190,14 @@ pub fn run() {
             start_wifi(&library);
             // The watcher scans a root only when it cannot learn otherwise what changed since the last run.
             library.start_watching();
+            if library.ml.models_ready()
+                && library
+                    .db
+                    .ml_pending(ml::CLIP_MODEL)
+                    .is_ok_and(|pending| !pending.is_empty())
+            {
+                library.start_ml();
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
