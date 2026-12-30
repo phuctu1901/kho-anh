@@ -1,17 +1,16 @@
-/* Configuration & release constants (update TODOs when hosting on a separate CDN or GitHub Releases) */
+/* Configuration & release constants */
 const DOWNLOAD_CONFIG = {
   version: '0.1.0',
   windowsInstallerFilename: 'KhoAnh-Setup-0.1.0-x64-full-ai.exe',
   windowsInstallerLocalUrl: '/downloads/KhoAnh-Setup-0.1.0-x64-full-ai.exe',
-  // TODO: Switch primary download URL to GitHub Releases or Software Hub CDN if hosting landing as static-only HTML
-  TODO_PUBLIC_WINDOWS_RELEASE_URL:
-    'https://github.com/phuctu1901/czkawka-kho-anh/releases/latest/download/KhoAnh-Setup-0.1.0-x64-full-ai.exe',
+  softwareHubShareUrl:
+    'https://app.1labs.space/s/351ba5c4977d2c47e456a724b3e947d4b75fb1ec535e164d',
   windowsInstallerFallbackSize: '1,61 GiB',
   windowsInstallerFallbackSha256:
-    'c792ff04f561824219ff6068fcd7214ad920062a9331216f0834413b5da2a465',
+    '152e2cb658411037a615602ca527b8c4c2b57c546d8a3f8aab9dbc131118ef8b',
   krokietFilename: 'Krokiet-kho-anh-windows-x64.exe',
   krokietLocalUrl: '/downloads/Krokiet-kho-anh-windows-x64.exe',
-  TODO_MACOS_DMG_URL: '',
+  macosDmgUrl: '/downloads/Krokiet-kho-anh.dmg',
 };
 
 /* Vector artwork plates for the interactive Kho Anh window (synthetic demo data, zero fake photos) */
@@ -425,7 +424,7 @@ const DEMO_PEOPLE = [
         <div class="phone-box">
           <span class="pill pill-ok">Qua Wi-Fi · Cổng 2283</span>
           <h4>Nhúng sẵn máy chủ tương thích Immich</h4>
-          <p>Mở app Immich trên điện thoại, nhập địa chỉ <span class="mono">http://10.5.10.37:2283</span> để tự động gửi ảnh, video 4K, Live Photo và Ảnh động về máy tính.</p>
+          <p>Mở app Immich trên điện thoại, nhập địa chỉ <span class="mono">http://192.168.1.15:2283</span> để tự động gửi ảnh, video 4K, Live Photo và Ảnh động về máy tính.</p>
         </div>
       </div>
     `;
