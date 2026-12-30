@@ -1,7 +1,9 @@
-//! USB iPhone and camera discovery and read-only transfer on Windows through Windows Portable Devices (WPD).
+//! USB iPhone, Android (MTP/PTP) and camera discovery and read-only transfer on Windows through Windows Portable
+//! Devices (WPD).
 //!
-//! No iTunes installation is needed: Windows' built-in MTP/PTP driver exposes unlocked iPhones under WPD.
-//! Every session opens with `GENERIC_READ` access only, so nothing on the phone can ever be deleted or modified.
+//! No iTunes or extra driver is needed: Windows' built-in MTP/PTP driver exposes unlocked iPhones and Android
+//! phones under WPD. Every session opens with `GENERIC_READ` access only, so nothing on the phone can ever be
+//! deleted or modified.
 
 use std::{
     collections::HashMap,
@@ -25,8 +27,8 @@ use windows::{
             PortableDeviceKeyCollection, PortableDeviceManager, PortableDeviceValues, WPD_CLIENT_DESIRED_ACCESS,
             WPD_CLIENT_MAJOR_VERSION, WPD_CLIENT_MINOR_VERSION, WPD_CLIENT_NAME, WPD_CLIENT_REVISION,
             WPD_CONTENT_TYPE_FOLDER, WPD_CONTENT_TYPE_FUNCTIONAL_OBJECT, WPD_DEVICE_OBJECT_ID, WPD_OBJECT_CONTENT_TYPE,
-            WPD_OBJECT_DATE_CREATED, WPD_OBJECT_DATE_MODIFIED, WPD_OBJECT_NAME, WPD_OBJECT_ORIGINAL_FILE_NAME,
-            WPD_OBJECT_SIZE, WPD_RESOURCE_DEFAULT,
+            WPD_OBJECT_DATE_AUTHORED, WPD_OBJECT_DATE_CREATED, WPD_OBJECT_DATE_MODIFIED, WPD_OBJECT_NAME,
+            WPD_OBJECT_ORIGINAL_FILE_NAME, WPD_OBJECT_SIZE, WPD_RESOURCE_DEFAULT,
         },
         Foundation::{GENERIC_READ, PROPERTYKEY, S_FALSE, S_OK},
         System::Com::{
@@ -37,7 +39,10 @@ use windows::{
     core::{GUID, PCWSTR, PWSTR, w},
 };
 
-use crate::{DeviceItem, ItemKind, PhoneDevice, PhoneError, PhoneSource};
+use crate::{
+    DeviceItem, ItemKind, PhoneDevice, PhoneError, PhoneSource,
+    folders::{honours_nomedia, is_nomedia_file, should_descend_folder},
+};
 
 const POLL_INTERVAL: Duration = Duration::from_secs(3);
 const ENUM_BATCH: usize = 32;
@@ -149,15 +154,22 @@ impl PhoneSource for ImageCaptureSource {
         }
         let mut items = Vec::new();
         let mut mapping = Vec::new();
-        for storage in storages {
+        let multi_storage = storages.len() > 1;
+        for (idx, storage) in storages.iter().enumerate() {
             if cancel.load(Ordering::Relaxed) {
                 return Err(PhoneError::Cancelled);
             }
-            walk_object(
+            let storage_prefix = if multi_storage {
+                storage_label(&properties, &keys, storage, idx)
+            } else {
+                String::new()
+            };
+            walk_folder(
                 &content,
                 &properties,
                 &keys,
-                &storage,
+                storage,
+                &storage_prefix,
                 "",
                 &self.next_id,
                 cancel,
@@ -358,7 +370,7 @@ fn device_name(manager: &IPortableDeviceManager, id: &str) -> String {
             }
         }
     }
-    "iPhone".to_string()
+    "Điện thoại".to_string()
 }
 
 fn is_device_unlocked(device_id: &str) -> bool {
@@ -411,6 +423,7 @@ fn property_keys() -> Result<IPortableDeviceKeyCollection, PhoneError> {
         WPD_OBJECT_ORIGINAL_FILE_NAME,
         WPD_OBJECT_NAME,
         WPD_OBJECT_SIZE,
+        WPD_OBJECT_DATE_AUTHORED,
         WPD_OBJECT_DATE_CREATED,
         WPD_OBJECT_DATE_MODIFIED,
     ] {
@@ -459,13 +472,37 @@ fn string_prop(values: &IPortableDeviceValues, key: &PROPERTYKEY) -> Option<Stri
     (!text.is_empty()).then_some(text)
 }
 
+fn storage_label(
+    properties: &IPortableDeviceProperties,
+    keys: &IPortableDeviceKeyCollection,
+    storage_id: &str,
+    idx: usize,
+) -> String {
+    let wide = to_wide(storage_id);
+    // SAFETY: `wide` is NUL-terminated UTF-16 and `keys` is a valid key collection.
+    let label = unsafe { properties.GetValues(PCWSTR(wide.as_ptr()), keys) }
+        .ok()
+        .and_then(|values| {
+            string_prop(&values, &WPD_OBJECT_NAME).or_else(|| string_prop(&values, &WPD_OBJECT_ORIGINAL_FILE_NAME))
+        });
+    label.unwrap_or_else(|| format!("storage-{idx}"))
+}
+
+struct ChildEntry {
+    id: String,
+    name: String,
+    is_folder: bool,
+    values: IPortableDeviceValues,
+}
+
 #[expect(clippy::too_many_arguments, reason = "recursive tree walk state")]
-fn walk_object(
+fn walk_folder(
     content: &IPortableDeviceContent,
     properties: &IPortableDeviceProperties,
     keys: &IPortableDeviceKeyCollection,
-    object_id: &str,
-    parent_folder: &str,
+    folder_id: &str,
+    storage_prefix: &str,
+    rel_folder: &str,
     next_id: &AtomicU64,
     cancel: &AtomicBool,
     items: &mut Vec<DeviceItem>,
@@ -474,63 +511,93 @@ fn walk_object(
     if cancel.load(Ordering::Relaxed) {
         return Err(PhoneError::Cancelled);
     }
-    let wide = to_wide(object_id);
-    // SAFETY: `wide` is NUL-terminated UTF-16 and `keys` is a valid key collection.
-    let Ok(values) = (unsafe { properties.GetValues(PCWSTR(wide.as_ptr()), keys) }) else {
-        return Ok(());
-    };
-    // SAFETY: `values` is a valid WPD values collection.
-    let content_type: GUID = unsafe { values.GetGuidValue(&WPD_OBJECT_CONTENT_TYPE) }.unwrap_or_default();
-    let name = string_prop(&values, &WPD_OBJECT_ORIGINAL_FILE_NAME)
-        .or_else(|| string_prop(&values, &WPD_OBJECT_NAME))
-        .unwrap_or_default();
-
-    if content_type == WPD_CONTENT_TYPE_FOLDER || content_type == WPD_CONTENT_TYPE_FUNCTIONAL_OBJECT {
-        let next_folder = if content_type == WPD_CONTENT_TYPE_FUNCTIONAL_OBJECT || name.is_empty() {
-            parent_folder.to_string()
-        } else if parent_folder.is_empty() {
-            name
-        } else {
-            format!("{parent_folder}/{name}")
+    let children = child_ids_wide(content, folder_id)?;
+    let mut entries = Vec::with_capacity(children.len());
+    let mut has_nomedia = false;
+    for child in children {
+        if cancel.load(Ordering::Relaxed) {
+            return Err(PhoneError::Cancelled);
+        }
+        let wide = to_wide(&child);
+        // SAFETY: `wide` is NUL-terminated UTF-16 and `keys` is a valid key collection.
+        let Ok(values) = (unsafe { properties.GetValues(PCWSTR(wide.as_ptr()), keys) }) else {
+            continue;
         };
-        for child in child_ids_wide(content, object_id)? {
-            walk_object(
+        // SAFETY: `values` is a valid WPD values collection.
+        let content_type: GUID = unsafe { values.GetGuidValue(&WPD_OBJECT_CONTENT_TYPE) }.unwrap_or_default();
+        let name = string_prop(&values, &WPD_OBJECT_ORIGINAL_FILE_NAME)
+            .or_else(|| string_prop(&values, &WPD_OBJECT_NAME))
+            .unwrap_or_default();
+        let is_folder = content_type == WPD_CONTENT_TYPE_FOLDER || content_type == WPD_CONTENT_TYPE_FUNCTIONAL_OBJECT;
+        if !is_folder && is_nomedia_file(&name) {
+            has_nomedia = true;
+        }
+        entries.push(ChildEntry {
+            id: child,
+            name,
+            is_folder,
+            values,
+        });
+    }
+    if has_nomedia && honours_nomedia(rel_folder) {
+        return Ok(());
+    }
+
+    let full_folder = match (storage_prefix.is_empty(), rel_folder.is_empty()) {
+        (true, _) => rel_folder.to_string(),
+        (false, true) => storage_prefix.to_string(),
+        (false, false) => format!("{storage_prefix}/{rel_folder}"),
+    };
+
+    for entry in entries {
+        if entry.is_folder {
+            if !should_descend_folder(rel_folder, &entry.name) {
+                continue;
+            }
+            let next_rel = if rel_folder.is_empty() {
+                entry.name
+            } else {
+                format!("{rel_folder}/{}", entry.name)
+            };
+            walk_folder(
                 content,
                 properties,
                 keys,
-                &child,
-                &next_folder,
+                &entry.id,
+                storage_prefix,
+                &next_rel,
                 next_id,
                 cancel,
                 items,
                 mapping,
             )?;
+            continue;
         }
-        return Ok(());
+        if entry.name.is_empty() || entry.name.starts_with('.') {
+            continue;
+        }
+        // SAFETY: `entry.values` is a valid WPD values collection.
+        let size = unsafe { entry.values.GetUnsignedLargeIntegerValue(&WPD_OBJECT_SIZE) }.unwrap_or(0);
+        let created = string_prop(&entry.values, &WPD_OBJECT_DATE_AUTHORED)
+            .and_then(|s| parse_wpd_date(&s))
+            .or_else(|| string_prop(&entry.values, &WPD_OBJECT_DATE_CREATED).and_then(|s| parse_wpd_date(&s)));
+        let modified = string_prop(&entry.values, &WPD_OBJECT_DATE_MODIFIED).and_then(|s| parse_wpd_date(&s));
+        let id = next_id.fetch_add(1, Ordering::Relaxed);
+        let kind = ItemKind::from_name(&entry.name);
+        mapping.push((id, entry.id));
+        items.push(DeviceItem {
+            id,
+            name: entry.name,
+            size,
+            created,
+            modified,
+            uti: None,
+            folder: full_folder.clone(),
+            kind,
+            sidecar_of: None,
+            paired_raw: None,
+        });
     }
-
-    if name.is_empty() {
-        return Ok(());
-    }
-    // SAFETY: `values` is a valid WPD values collection.
-    let size = unsafe { values.GetUnsignedLargeIntegerValue(&WPD_OBJECT_SIZE) }.unwrap_or(0);
-    let created = string_prop(&values, &WPD_OBJECT_DATE_CREATED).and_then(|s| parse_wpd_date(&s));
-    let modified = string_prop(&values, &WPD_OBJECT_DATE_MODIFIED).and_then(|s| parse_wpd_date(&s));
-    let id = next_id.fetch_add(1, Ordering::Relaxed);
-    let kind = ItemKind::from_name(&name);
-    mapping.push((id, object_id.to_string()));
-    items.push(DeviceItem {
-        id,
-        name,
-        size,
-        created,
-        modified,
-        uti: None,
-        folder: parent_folder.to_string(),
-        kind,
-        sidecar_of: None,
-        paired_raw: None,
-    });
     Ok(())
 }
 

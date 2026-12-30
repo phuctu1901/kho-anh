@@ -31,10 +31,12 @@ pub enum ItemKind {
 }
 
 const IMAGE_EXTENSIONS: &[&str] = &[
-    "heic", "heif", "jpg", "jpeg", "png", "gif", "dng", "tif", "tiff", "webp", "avif", "bmp", "raw", "cr2", "cr3",
-    "nef", "arw", "raf", "orf", "rw2",
+    "heic", "heif", "hif", "jpg", "jpeg", "jpe", "jfif", "png", "gif", "dng", "tif", "tiff", "webp", "avif", "bmp",
+    "jxl", "raw", "cr2", "cr3", "nef", "nrw", "arw", "raf", "orf", "rw2", "rwl", "srw", "pef",
 ];
-const VIDEO_EXTENSIONS: &[&str] = &["mov", "mp4", "m4v", "avi", "3gp", "mts", "m2ts"];
+const VIDEO_EXTENSIONS: &[&str] = &[
+    "mov", "mp4", "m4v", "avi", "3gp", "3gpp", "mkv", "webm", "mts", "m2ts", "m2t", "ts", "mpg", "mpeg",
+];
 const SIDECAR_EXTENSIONS: &[&str] = &["aae", "xmp", "thm"];
 
 impl ItemKind {

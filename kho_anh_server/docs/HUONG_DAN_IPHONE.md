@@ -1,49 +1,51 @@
-# Sao lưu ảnh từ iPhone về Mac qua Wi-Fi bằng app Immich
+# Sao lưu ảnh từ iPhone và Android qua Wi-Fi bằng app Immich
 
-Kho Ảnh có một máy chủ nhỏ "nói chuyện" được với app **Immich** chính thức trên iPhone (cũng dùng được với
-Android). Bạn cài app Immich, trỏ nó về máy Mac, và ảnh, video, Live Photo sẽ tự chép về thư viện Kho Ảnh mà
-không cần cắm cáp.
+Kho Ảnh có một máy chủ nhỏ "nói chuyện" được với app **Immich** chính thức trên **iPhone** và **Android**. Bạn cài
+app Immich, trỏ nó về máy tính đang mở Kho Ảnh, và ảnh, video, Live Photo / Ảnh động (Motion Photo) sẽ tự chép về
+thư viện Kho Ảnh mà không cần cắm cáp.
 
 Máy chủ này chỉ **nhận ảnh**. Nó không phải Immich đầy đủ: bạn không xem được thư viện trên điện thoại (xem mục
 "Những thứ không hoạt động").
 
-> Tính năng đang ở giai đoạn đầu và **chưa được thử với iPhone thật**. Lần đầu dùng, hãy thử với vài ảnh, kiểm tra
-> trên Mac rồi mới bật sao lưu toàn bộ. Tên nút trong app Immich có thể khác đôi chút tùy phiên bản.
+> Lần đầu dùng, hãy thử với vài ảnh, kiểm tra trên máy tính rồi mới bật sao lưu toàn bộ. Tên nút trong app Immich
+> có thể khác đôi chút tùy phiên bản.
 
 ## Cần có
 
-- Mac đang mở Kho Ảnh, đã bật máy chủ sao lưu Wi-Fi và đã đặt **e-mail + mật khẩu** (ít nhất 8 ký tự). Đây là tài
-  khoản riêng của máy chủ này, không liên quan Apple ID hay tài khoản nào khác.
-- iPhone và Mac cùng mạng Wi-Fi (hoặc cùng Tailscale, xem bên dưới).
-- App **Immich** trên App Store, bản **4.x** (máy chủ đang giả lập Immich 4.0.1).
+- Máy Mac hoặc Windows đang mở Kho Ảnh, đã bật máy chủ sao lưu Wi-Fi và đã đặt **e-mail + mật khẩu** (ít nhất 8 ký
+  tự). Đây là tài khoản riêng của máy chủ này, không liên quan Apple ID hay tài khoản Google.
+- Điện thoại (iPhone hoặc Android) và máy tính cùng mạng Wi-Fi (hoặc cùng Tailscale, xem bên dưới).
+- App **Immich** bản **4.x** trên **App Store** (iPhone) hoặc **Google Play / F-Droid / GitHub** (Android).
 - Ổ chứa thư viện còn trống trên 256 MB; thấp hơn mức này máy chủ từ chối nhận.
 
 ## Kết nối
 
-1. Trong Kho Ảnh, mở trang **iPhone**, phần "Qua Wi-Fi bằng app Immich": bấm "Đặt tài khoản..." để đặt e-mail và
+1. Trong Kho Ảnh, mở trang **Điện thoại**, phần "Qua Wi-Fi bằng app Immich": bấm "Đặt tài khoản..." để đặt e-mail và
    mật khẩu, rồi bật "Nhận ảnh qua Wi-Fi". Trang này hiện sẵn địa chỉ cần gõ (có nút Sao chép), ví dụ
    `http://192.168.1.20:2283`; các địa chỉ khác của máy (tên `.local`, Tailscale) nằm ngay bên dưới.
-2. Mở Immich trên iPhone. Ở ô địa chỉ máy chủ, gõ đầy đủ:
+2. Mở Immich trên điện thoại. Ở ô địa chỉ máy chủ, gõ đầy đủ:
 
    ```text
    http://192.168.1.20:2283
    ```
 
    **Phải có `http://` ở đầu.** Nếu bỏ, app tự thêm `https://` và sẽ không kết nối được.
-3. iPhone hỏi quyền tìm thiết bị trong mạng nội bộ (Local Network): chọn cho phép. Nếu macOS hoặc Windows Defender Firewall hỏi có cho Kho Ảnh
+3. Trên iPhone, khi máy hỏi quyền tìm thiết bị trong mạng nội bộ (Local Network): chọn cho phép. Nếu macOS hoặc Windows Defender Firewall hỏi có cho Kho Ảnh
    nhận kết nối đến không: chọn Allow (trên Windows tick mạng Private).
-4. Đăng nhập bằng e-mail và mật khẩu đã đặt trên Mac.
-5. Khi app xin quyền truy cập Ảnh, chọn **toàn bộ ảnh** (Full Access). Nếu chỉ cho một phần, app chỉ sao lưu phần
-   đó.
+4. Đăng nhập bằng e-mail và mật khẩu đã đặt trong Kho Ảnh.
+5. Khi app xin quyền truy cập Ảnh và Video, chọn **Cho phép tất cả / Toàn bộ ảnh** (Full Access). Nếu chỉ cho một
+   phần, app chỉ sao lưu phần đó.
 
 ## Bật sao lưu
 
 1. Trong Immich, mở trang sao lưu (biểu tượng đám mây ở góc trên).
-2. Chọn album cần sao lưu. Chọn **Recents** nếu muốn sao lưu tất cả.
+2. Chọn album cần sao lưu: trên iPhone chọn **Recents** nếu muốn lấy tất cả; trên Android chọn **Camera** (và thêm
+   `Screenshots`, `Pictures`, `Movies` tùy nhu cầu).
 3. Bật sao lưu. App sẽ băm (hash) ảnh trên máy trước, lần đầu có thể mất vài phút với thư viện lớn, rồi bắt đầu
    tải lên. Giữ app mở và màn hình sáng trong lần sao lưu đầu để nhanh nhất.
-4. Muốn tự động: bật sao lưu nền (background backup) trong phần cài đặt sao lưu của app. iOS tự quyết định lúc
-   chạy nền (thường khi đang sạc và có Wi-Fi), nên không tức thì. Mac phải đang bật và Kho Ảnh đang chạy.
+4. Muốn tự động: bật sao lưu nền (background backup) trong phần cài đặt sao lưu của app. Trên Android, vào Cài đặt
+   ứng dụng > Immich > Pin > chọn **Không hạn chế (Unrestricted)** để hệ thống không tắt tiến trình sao lưu nền.
+   Máy tính phải đang bật và Kho Ảnh đang chạy.
 
 Ảnh đã về Mac sẽ hiện dấu "đã sao lưu" trong app. Lần sau app chỉ gửi ảnh mới.
 

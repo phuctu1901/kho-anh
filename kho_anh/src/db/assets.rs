@@ -250,7 +250,7 @@ impl Db {
             return Ok(Vec::new());
         }
         let sql = format!(
-            "SELECT live_photo_video_id FROM assets WHERE live_photo_video_id IS NOT NULL AND id IN ({})",
+            "SELECT live_photo_video_id FROM assets WHERE live_photo_video_id > 0 AND id IN ({})",
             placeholders(ids.len())
         );
         self.with(|conn| {

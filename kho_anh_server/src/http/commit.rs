@@ -78,8 +78,57 @@ fn asset_kind(file_name: &str) -> Option<&'static str> {
     }
 }
 
+/// Maps a multipart `Content-Type` to a canonical extension when an Android `content://` upload lacks one.
+fn extension_for_mime(mime: Option<&str>) -> Option<&'static str> {
+    let esencia = mime?.split(';').next()?.trim().to_ascii_lowercase();
+    match esencia.as_str() {
+        "image/jpeg" | "image/jpg" => Some(".jpg"),
+        "image/png" => Some(".png"),
+        "image/webp" => Some(".webp"),
+        "image/heic" | "image/heic-sequence" => Some(".heic"),
+        "image/heif" | "image/heif-sequence" => Some(".heif"),
+        "image/avif" => Some(".avif"),
+        "image/gif" => Some(".gif"),
+        "image/jxl" => Some(".jxl"),
+        "image/bmp" => Some(".bmp"),
+        "image/tiff" => Some(".tiff"),
+        "image/x-adobe-dng" | "image/dng" => Some(".dng"),
+        "video/mp4" => Some(".mp4"),
+        "video/quicktime" => Some(".mov"),
+        "video/3gpp" => Some(".3gp"),
+        "video/webm" => Some(".webm"),
+        "video/x-matroska" => Some(".mkv"),
+        "video/x-msvideo" => Some(".avi"),
+        "video/mp2t" => Some(".mts"),
+        "video/mpeg" => Some(".mpeg"),
+        _ => None,
+    }
+}
+
+/// Parses either integer milliseconds (`"12500"`) or Dart/Android `Duration.toString()` (`"0:00:04.250000"`).
+fn parse_duration_ms(raw: &str) -> Option<i64> {
+    if let Ok(ms) = raw.parse::<i64>() {
+        return (ms > 0).then_some(ms);
+    }
+    let parts: Vec<&str> = raw.split(':').collect();
+    if let [hours, mins, secs] = parts.as_slice() {
+        let h: f64 = hours.parse().ok()?;
+        let m: f64 = mins.parse().ok()?;
+        let s: f64 = secs.parse().ok()?;
+        if h >= 0.0 && m >= 0.0 && s >= 0.0 {
+            let total_ms = ((h * 3600.0 + m * 60.0 + s) * 1000.0).round() as i64;
+            return (total_ms > 0).then_some(total_ms);
+        }
+    }
+    None
+}
+
 impl UploadFields {
-    pub(crate) fn parse(fields: &HashMap<String, String>, part_name: Option<&str>) -> Result<Self, ApiError> {
+    pub(crate) fn parse(
+        fields: &HashMap<String, String>,
+        part_name: Option<&str>,
+        part_mime: Option<&str>,
+    ) -> Result<Self, ApiError> {
         let text = |name: &str| {
             fields
                 .get(name)
@@ -87,7 +136,13 @@ impl UploadFields {
                 .filter(|value| !value.is_empty())
         };
         let raw_name = text("filename").or(part_name).unwrap_or_default();
-        let file_name = sanitize_file_name(raw_name);
+        let mut file_name = sanitize_file_name(raw_name);
+        if !file_name.is_empty()
+            && dotted_extension(&file_name).is_empty()
+            && let Some(ext) = extension_for_mime(part_mime)
+        {
+            file_name.push_str(ext);
+        }
         let kind = asset_kind(&file_name)
             .ok_or_else(|| ApiError::bad_request(format!("Unsupported file type {}", sanitize_file_name(raw_name))))?;
         let visibility = text("visibility").unwrap_or("timeline");
@@ -103,9 +158,7 @@ impl UploadFields {
             ),
         };
         // Optional extras never cost an upload: what cannot be read is left out.
-        let duration_ms = text("duration")
-            .and_then(|value| value.parse::<i64>().ok())
-            .filter(|duration| *duration > 0);
+        let duration_ms = text("duration").and_then(parse_duration_ms);
         let metadata = text("metadata")
             .and_then(|json| serde_json::from_str(json).ok())
             .unwrap_or_default();
@@ -306,14 +359,23 @@ mod tests {
     fn the_filename_field_wins_and_is_sanitized() {
         let mut fields = form(&DATES);
         fields.insert("filename".into(), "../../IMG_1.HEIC".into());
-        let parsed = UploadFields::parse(&fields, Some("CAP_tmp.jpg")).ok().unwrap();
+        let parsed = UploadFields::parse(&fields, Some("CAP_tmp.jpg"), None).ok().unwrap();
         assert_eq!(parsed.file_name, "IMG_1.HEIC");
         assert_eq!(parsed.kind, "IMAGE");
         assert_eq!(parsed.visibility, "timeline");
         assert_eq!(parsed.duration_ms, None);
 
-        let parsed = UploadFields::parse(&form(&DATES), Some("clip.MOV")).ok().unwrap();
+        let parsed = UploadFields::parse(&form(&DATES), Some("clip.MOV"), None).ok().unwrap();
         assert_eq!((parsed.file_name.as_str(), parsed.kind), ("clip.MOV", "VIDEO"));
+
+        // Android MediaStore content:// URI with MIME type and Dart Duration text.
+        let mut android_fields = form(&DATES);
+        android_fields.insert("duration".into(), "0:00:04.250000".into());
+        let parsed = UploadFields::parse(&android_fields, Some("1000012345"), Some("video/mp4"))
+            .ok()
+            .unwrap();
+        assert_eq!((parsed.file_name.as_str(), parsed.kind), ("1000012345.mp4", "VIDEO"));
+        assert_eq!(parsed.duration_ms, Some(4250));
     }
 
     #[test]
@@ -321,7 +383,7 @@ mod tests {
         let refused = |pairs: &[(&str, &str)], part: &str| {
             let mut fields = form(&DATES);
             fields.extend(form(pairs));
-            UploadFields::parse(&fields, Some(part))
+            UploadFields::parse(&fields, Some(part), None)
                 .err()
                 .map(|error| error.message)
         };
@@ -333,6 +395,6 @@ mod tests {
         assert!(refused(&[("fileCreatedAt", "2024-03-05T10:00:00.123456")], "a.jpg").is_none());
         assert!(refused(&[("fileCreatedAt", "yesterday")], "a.jpg").is_some());
         assert!(refused(&[("duration", "1500"), ("isFavorite", "true")], "a.jpg").is_none());
-        assert!(UploadFields::parse(&HashMap::new(), Some("a.jpg")).is_err());
+        assert!(UploadFields::parse(&HashMap::new(), Some("a.jpg"), None).is_err());
     }
 }

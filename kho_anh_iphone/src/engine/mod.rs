@@ -24,7 +24,7 @@ use self::{
 };
 use crate::{
     DeviceItem, Failure, ImportStage, ImportStatus, ItemKind, LibraryIndex, PhoneDevice, PhoneError, PhoneSource,
-    dates::{dated_folder, exif_capture_date, format_taken_at, to_system_time},
+    dates::{dated_folder, exif_capture_date, file_name_capture_date, format_taken_at, to_system_time},
     fsutil,
     journal::{ImportedFile, Journal},
     plan::{DetailedPlan, FREE_SPACE_RESERVE, plan_import},
@@ -344,7 +344,8 @@ impl Run<'_, '_> {
             .iter()
             .filter(|file| file.item.kind == ItemKind::Image)
             .find_map(|file| exif_capture_date(&file.path))
-            .or(group.taken_at);
+            .or(group.taken_at)
+            .or_else(|| fetched.iter().find_map(|file| file_name_capture_date(&file.item.name)));
         let relative_folder = dated_folder(taken_at);
         let folder = self.destination.join(&relative_folder);
         if let Err(source) = fs::create_dir_all(&folder) {

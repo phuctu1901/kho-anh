@@ -41,8 +41,8 @@ let status: WifiStatus = {
         },
         {
           id: 'fixture-session-2',
-          name: 'iPad13,4 (Immich)',
-          appVersion: '4.0.0',
+          name: 'SM-S928B (Immich)',
+          appVersion: '4.0.1',
           createdAt: '2026-12-21T09:30:00Z',
           lastSeenAt: '2026-12-21T09:42:00Z',
           online: false,

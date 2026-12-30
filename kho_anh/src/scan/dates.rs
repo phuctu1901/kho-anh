@@ -17,10 +17,10 @@ const MIN_GUESSED_YEAR: i32 = 1990;
 /// Folders above this depth describe the disk layout rather than the photos.
 const FOLDER_YEAR_DEPTH: usize = 3;
 
-/// `IMG_20160209_161249`, `photo_2023-05-12_10-11-12`, `IMG-20190101-WA0001`, `Screenshot 2019.01.02`.
+/// `IMG_20160209_161249`, `PXL_20240519_073210123.MP`, `photo_2023-05-12_10-11-12`, `IMG-20190101-WA0001`.
 static DATE_IN_NAME: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
-        r"(?:^|[^0-9])((?:19|20)\d{2})[-_.]?(0[1-9]|1[0-2])[-_.]?(0[1-9]|[12]\d|3[01])(?:[-_. T]?([01]\d|2[0-3])[-_.:]?([0-5]\d)[-_.:]?([0-5]\d))?(?:[^0-9]|$)",
+        r"(?:^|[^0-9])((?:19|20)\d{2})[-_.]?(0[1-9]|1[0-2])[-_.]?(0[1-9]|[12]\d|3[01])(?:[-_. T]?([01]\d|2[0-3])[-_.:]?([0-5]\d)[-_.:]?([0-5]\d)(?:[-_.]?\d{1,6})?)?(?:[^0-9]|$)",
     )
     .expect("valid regex")
 });
@@ -173,6 +173,14 @@ mod tests {
         assert_eq!(
             from_file_name("Screenshot 2019.01.02 at 10.11.12.png").as_deref(),
             Some("2019-01-02T00:00:00")
+        );
+        assert_eq!(
+            from_file_name("PXL_20240519_073210123.MP.jpg").as_deref(),
+            Some("2024-05-19T07:32:10")
+        );
+        assert_eq!(
+            from_file_name("Screenshot_2024-05-19-14-32-10-456_com.zing.zalo.jpg").as_deref(),
+            Some("2024-05-19T14:32:10")
         );
         assert_eq!(from_file_name("IMG_1234.HEIC"), None);
         assert!(from_file_name("1639471234567.jpg").is_some_and(|d| d.starts_with("2021-12-14")));

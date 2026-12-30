@@ -406,3 +406,76 @@ async fn the_wifi_import_shows_up_next_to_usb_imports_and_can_be_undone() {
         .store(&server, &phone)
         .await;
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_android_phone_backs_up_motion_photos_videos_and_content_uris() {
+    let server = TestServer::start();
+    let mut default_headers = reqwest::header::HeaderMap::new();
+    default_headers.insert("deviceType", "ANDROID".parse().unwrap());
+    default_headers.insert("deviceModel", "SM-S928B".parse().unwrap());
+    let android = Client::builder()
+        .cookie_store(true)
+        .user_agent("immich-android/4.0.1")
+        .default_headers(default_headers)
+        .build()
+        .unwrap();
+
+    let login = android
+        .post(server.api("/auth/login"))
+        .json(&json!({ "email": common::EMAIL, "password": common::PASSWORD }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(login.status(), 201);
+    let body: Value = login.json().await.unwrap();
+    let token = body["accessToken"].as_str().unwrap().to_string();
+
+    // Foreground upload of a Google Pixel / Samsung Motion Photo + video with Dart Duration format.
+    let motion_bytes = content(21, 64_000);
+    let video_bytes = content(22, 128_000);
+    Upload::new("PXL_20240305_030000123.MP.jpg", motion_bytes.clone())
+        .field("deviceId", "android-galaxy-s24")
+        .field("deviceAssetId", "1000012345")
+        .store(&server, &android)
+        .await;
+    Upload::new("VID_20240305_030000.mp4", video_bytes.clone())
+        .field("duration", "0:00:04.250000")
+        .store(&server, &android)
+        .await;
+
+    // Background WorkManager upload authenticating via `x-immich-user-token` with an extensionless MediaStore ID.
+    let bg_bytes = content(23, 32_000);
+    let part = reqwest::multipart::Part::bytes(bg_bytes.clone())
+        .file_name("1000012346")
+        .mime_str("image/jpeg")
+        .unwrap();
+    let form = reqwest::multipart::Form::new()
+        .text("deviceAssetId", "1000012346")
+        .text("deviceId", "android-galaxy-s24")
+        .text("fileCreatedAt", CREATED)
+        .text("fileModifiedAt", CREATED)
+        .part("assetData", part);
+    let bg_client = Client::builder().user_agent("immich-android/4.0.1").build().unwrap();
+    let bg_resp = bg_client
+        .post(server.api("/assets"))
+        .header("x-immich-user-token", &token)
+        .multipart(form)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(bg_resp.status(), 201);
+
+    let imports = kho_anh_iphone::list_imports(server.library.path()).unwrap();
+    assert_eq!(imports.len(), 1);
+    assert_eq!(imports[0].device_name, "SM-S928B (Immich)");
+    assert_eq!(imports[0].file_count, 3);
+
+    let month = month_folder(CREATED);
+    let mut expected = vec![
+        format!("{month}/1000012346.jpg"),
+        format!("{month}/PXL_20240305_030000123.MP.jpg"),
+        format!("{month}/VID_20240305_030000.mp4"),
+    ];
+    expected.sort();
+    assert_eq!(server.library_files(), expected);
+}

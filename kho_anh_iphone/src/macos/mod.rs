@@ -26,8 +26,11 @@ use dispatch2::DispatchQueue;
 use objc2::MainThreadMarker;
 use objc2_core_foundation::CFRunLoop;
 
-use self::shared::{ActiveDownload, DownloadEvent, Session, Shared};
-use crate::{DeviceItem, PhoneDevice, PhoneError, PhoneSource};
+use self::shared::{ActiveDownload, DeviceRecord, DownloadEvent, Session, Shared};
+use crate::{
+    DeviceItem, PhoneDevice, PhoneError, PhoneSource,
+    mtp::usb::{MTP_ID_PREFIX, MtpManager},
+};
 
 /// How often blocked callers look at the cancel flag.
 const POLL_INTERVAL: Duration = Duration::from_millis(200);
@@ -81,6 +84,7 @@ pub fn run_main_loop() {
 /// per process.
 pub struct ImageCaptureSource {
     shared: Arc<Shared>,
+    mtp: Arc<MtpManager>,
 }
 
 impl ImageCaptureSource {
@@ -91,7 +95,38 @@ impl ImageCaptureSource {
         let shared = Arc::new(Shared::default());
         let for_main = Arc::clone(&shared);
         on_main_thread(move |mtm| main_thread::start_browser(mtm, for_main));
-        Ok(Self { shared })
+
+        let mtp_shared = Arc::clone(&shared);
+        let ptp_shared = Arc::clone(&shared);
+        let mtp = MtpManager::start(
+            move |mtp_devices| {
+                mtp_shared.update(|state| {
+                    state.devices.retain(|id, _| !id.starts_with(MTP_ID_PREFIX));
+                    for info in mtp_devices {
+                        let session = if info.ready { Session::Ready } else { Session::Closed };
+                        state.devices.insert(
+                            info.id.clone(),
+                            DeviceRecord {
+                                info,
+                                session,
+                                items: Vec::new(),
+                                activity: 0,
+                                usb_location_id: 0,
+                            },
+                        );
+                    }
+                });
+            },
+            move |loc| {
+                loc != 0
+                    && ptp_shared
+                        .state()
+                        .devices
+                        .values()
+                        .any(|rec| !rec.info.id.starts_with(MTP_ID_PREFIX) && rec.usb_location_id == loc)
+            },
+        );
+        Ok(Self { shared, mtp })
     }
 
     /// The device list after every change: plugged, unplugged, locked, unlocked, catalog ready.
@@ -121,6 +156,7 @@ impl ImageCaptureSource {
 
 impl Drop for ImageCaptureSource {
     fn drop(&mut self) {
+        self.mtp.stop();
         // Queued after anything this source queued before, and before a later source's start.
         on_main_thread(main_thread::stop_browser);
         RUNNING.store(false, Ordering::SeqCst);
@@ -133,6 +169,17 @@ impl PhoneSource for ImageCaptureSource {
     }
 
     fn list_items(&self, device_id: &str, cancel: &AtomicBool) -> Result<Vec<DeviceItem>, PhoneError> {
+        if device_id.starts_with(MTP_ID_PREFIX) {
+            let items = self.mtp.list_items(device_id, cancel)?;
+            let media_count = items
+                .iter()
+                .filter(|item| matches!(item.kind, crate::ItemKind::Image | crate::ItemKind::Video))
+                .count();
+            self.shared.update_device(device_id, true, |record| {
+                record.info.item_count = Some(media_count);
+            });
+            return Ok(items);
+        }
         ensure_off_main_thread()?;
         let mut state = self.shared.state();
         let mut retried = false;
@@ -179,6 +226,9 @@ impl PhoneSource for ImageCaptureSource {
         cancel: &AtomicBool,
         progress: &mut dyn FnMut(u64),
     ) -> Result<PathBuf, PhoneError> {
+        if device_id.starts_with(MTP_ID_PREFIX) {
+            return self.mtp.download(device_id, item, directory, cancel, progress);
+        }
         ensure_off_main_thread()?;
         let token = NEXT_DOWNLOAD_TOKEN.fetch_add(1, Ordering::Relaxed);
         let (sender, receiver) = mpsc::channel();

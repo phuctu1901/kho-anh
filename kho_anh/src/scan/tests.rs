@@ -235,6 +235,40 @@ fn live_photos_pair_and_hide_their_video() {
 }
 
 #[test]
+fn android_motion_photos_keep_negative_live_video_id_across_scans() {
+    let lib = TestLibrary::new();
+    let mut mp4 = vec![0_u8; 6144];
+    mp4[0..4].copy_from_slice(&24_u32.to_be_bytes());
+    mp4[4..8].copy_from_slice(b"ftyp");
+    mp4[8..12].copy_from_slice(b"isom");
+
+    let base_jpeg = fs::read(Path::new(FIXTURES).join("images/normal.jpg")).unwrap();
+    let xmp = format!(
+        r#"<x:xmpmeta><rdf:Description GCamera:MicroVideo="1" GCamera:MicroVideoOffset="{}"/></x:xmpmeta>"#,
+        mp4.len()
+    );
+    let mut motion = Vec::with_capacity(base_jpeg.len() + 64 + mp4.len());
+    motion.extend_from_slice(&base_jpeg[..2]);
+    motion.extend_from_slice(&[0xFF, 0xE1]);
+    motion.extend_from_slice(&u16::try_from(2 + 29 + xmp.len()).unwrap().to_be_bytes());
+    motion.extend_from_slice(b"http://ns.adobe.com/xap/1.0/\0");
+    motion.extend_from_slice(xmp.as_bytes());
+    motion.extend_from_slice(&base_jpeg[2..]);
+    motion.extend_from_slice(&mp4);
+
+    lib.write("DCIM/Camera/PXL_20240519_073210123.MP.jpg", &motion);
+    lib.scan();
+    let id = lib.id_of("DCIM/Camera/PXL_20240519_073210123.MP.jpg");
+    let detail = lib.db.asset_detail(id).unwrap();
+    assert_eq!(detail.summary.taken_at.as_deref(), Some("2024-05-19T07:32:10"));
+    assert_eq!(detail.summary.live_photo_video_id, Some(-id));
+
+    // A second scan and `pair_live_photos` keep `live_photo_video_id = -id`.
+    lib.scan();
+    assert_eq!(lib.db.asset_detail(id).unwrap().summary.live_photo_video_id, Some(-id));
+}
+
+#[test]
 fn kinds_by_extension() {
     assert_eq!(kind_of(Path::new("a.HEIC")), Some(AssetKind::Image));
     assert_eq!(kind_of(Path::new("a.dng")), Some(AssetKind::Image));

@@ -157,11 +157,12 @@ pub(super) fn device_added(mtm: MainThreadMarker, device: &ICDevice) {
     let id = device_id(device);
     let name = device_name(device);
     // SAFETY: plain property reads on a live device object, on the main thread.
-    let (transport, locked, icloud_photos_enabled) = unsafe {
+    let (transport, locked, icloud_photos_enabled, usb_location_id) = unsafe {
         (
             device.transportType(),
             camera.isAccessRestrictedAppleDevice(),
             camera.iCloudPhotosEnabled(),
+            u32::try_from(device.usbLocationID()).unwrap_or(0),
         )
     };
     info!("Camera device {name:?} ({id}) connected over {transport:?}, locked: {locked}");
@@ -200,6 +201,7 @@ pub(super) fn device_added(mtm: MainThreadMarker, device: &ICDevice) {
                 session: Session::Closed,
                 items: Vec::new(),
                 activity: 0,
+                usb_location_id,
             },
         );
     });

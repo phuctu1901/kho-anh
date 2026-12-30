@@ -142,6 +142,7 @@ pub fn upsert(db: &Db, batch: &[(Found, FileMeta)], existing: &HashMap<String, E
         let tx = conn.transaction()?;
         {
             let mut upsert = tx.prepare_cached(UPSERT_SQL)?;
+            let mut set_motion = tx.prepare_cached("UPDATE assets SET live_photo_video_id = -id WHERE path = ?1")?;
             let mut drop_faces = tx.prepare_cached("DELETE FROM faces WHERE asset_id = ?")?;
             let mut drop_clip = tx.prepare_cached("DELETE FROM clip_embeddings WHERE asset_id = ?")?;
             // A file with new content is no longer the duplicate, look-alike or broken file the cleanup tools
@@ -187,6 +188,9 @@ pub fn upsert(db: &Db, batch: &[(Found, FileMeta)], existing: &HashMap<String, E
                     meta.duration_ms,
                     search_text,
                 ])?;
+                if meta.motion_photo {
+                    set_motion.execute([&found.path])?;
+                }
             }
         }
         tx.commit()?;
@@ -200,22 +204,21 @@ const UPSERT_SQL: &str = "INSERT INTO assets (path, folder, file_name, stem_key,
     ON CONFLICT (path) DO UPDATE SET folder = ?2, file_name = ?3, stem_key = ?4, ext = ?5, size = ?6, mtime = ?7, \
     kind = ?8, width = ?9, height = ?10, taken_at = ?11, date_source = ?12, make = ?13, model = ?14, lens = ?15, \
     f_number = ?16, exposure = ?17, iso = ?18, focal = ?19, lat = ?20, lon = ?21, duration_ms = ?22, \
-    search_text = ?23, broken = 0, offline = 0, thumb_ok = 0, faces_done = 0, blake3 = NULL";
+    search_text = ?23, live_photo_video_id = NULL, broken = 0, offline = 0, thumb_ok = 0, faces_done = 0, blake3 = NULL";
 
 const LIVE_VIDEO: &str = "SELECT v.id FROM assets v WHERE v.folder = assets.folder AND v.stem_key = assets.stem_key \
     AND v.kind = 'video' AND v.ext = 'mov' AND (v.duration_ms IS NULL OR v.duration_ms <= ?1) ORDER BY v.id LIMIT 1";
-const HIDDEN: &str = "id IN (SELECT live_photo_video_id FROM assets WHERE live_photo_video_id IS NOT NULL)";
+const HIDDEN: &str = "id IN (SELECT live_photo_video_id FROM assets WHERE live_photo_video_id > 0)";
 
-/// Links each picture to a short `.mov` with the same name in the same folder (a Live Photo) and hides
-/// those videos from the timeline. Recomputed from scratch so renamed or deleted halves unpair cleanly.
+/// Links each picture to a short `.mov` with the same name in the same folder (an Apple Live Photo) while
+/// preserving single-file Android Motion Photos (`live_photo_video_id = -id`), and hides paired `.mov` videos
+/// from the timeline. Recomputed from scratch so renamed or deleted halves unpair cleanly.
 pub fn pair_live_photos(db: &Db) -> KhoResult<()> {
+    let target = format!("COALESCE(({LIVE_VIDEO}), CASE WHEN assets.live_photo_video_id < 0 THEN -assets.id END)");
     db.with(|conn| {
         let tx = conn.transaction()?;
         tx.execute(
-            &format!(
-                "UPDATE assets SET live_photo_video_id = ({LIVE_VIDEO}) \
-                 WHERE kind = 'image' AND live_photo_video_id IS NOT ({LIVE_VIDEO})"
-            ),
+            &format!("UPDATE assets SET live_photo_video_id = {target} WHERE kind = 'image' AND live_photo_video_id IS NOT {target}"),
             [MAX_LIVE_VIDEO_MS],
         )?;
         tx.execute(

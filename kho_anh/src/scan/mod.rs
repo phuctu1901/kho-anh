@@ -3,6 +3,7 @@
 
 mod dates;
 pub mod metadata;
+pub mod motion;
 mod reconcile;
 #[cfg(test)]
 mod reconcile_tests;

@@ -58,15 +58,15 @@ fn gigabytes(bytes: u64) -> String {
 /// The reason alone, short, for any kind of failure.
 pub(crate) const fn kind_message(kind: FailureKind) -> &'static str {
     match kind {
-        FailureKind::Unsupported => "chỉ nhập được ảnh từ iPhone trên macOS",
-        FailureKind::AlreadyRunning => "trình theo dõi iPhone đã chạy sẵn",
+        FailureKind::Unsupported => "hệ điều hành này chưa hỗ trợ nhập ảnh qua cáp USB",
+        FailureKind::AlreadyRunning => "trình theo dõi điện thoại đã chạy sẵn",
         FailureKind::CalledOnMainThread => "lỗi nội bộ của ứng dụng (gọi sai luồng)",
-        FailureKind::DeviceNotFound => "iPhone không còn kết nối, hãy cắm lại cáp rồi thử lại",
-        FailureKind::Locked => "iPhone đang khoá hoặc chưa tin cậy máy tính này, hãy mở khoá và chọn \"Tin cậy\"",
-        FailureKind::Session => "mất phiên làm việc với iPhone, hãy rút cáp, cắm lại rồi thử lại",
-        FailureKind::Timeout => "iPhone không phản hồi",
-        FailureKind::ItemNotFound => "tệp không còn trên iPhone",
-        FailureKind::Download => "không tải được từ iPhone",
+        FailureKind::DeviceNotFound => "điện thoại không còn kết nối, hãy cắm lại cáp rồi thử lại",
+        FailureKind::Locked => "điện thoại đang khoá hoặc chưa bật truyền tệp / chọn \"Tin cậy\"",
+        FailureKind::Session => "mất phiên kết nối với điện thoại, hãy rút cáp, cắm lại rồi thử lại",
+        FailureKind::Timeout => "điện thoại không phản hồi",
+        FailureKind::ItemNotFound => "tệp không còn trên điện thoại",
+        FailureKind::Download => "không tải được từ điện thoại",
         FailureKind::SizeMismatch => "tải về không đủ dung lượng, sẽ nhập lại ở lần sau",
         FailureKind::CopyMismatch => "bản chép vào thư viện khác với bản tải về, sẽ nhập lại ở lần sau",
         FailureKind::Cancelled => "đã huỷ",
@@ -100,9 +100,9 @@ pub(crate) fn failure_message(failure: &Failure) -> String {
 /// What the user reads when the phone or the destination stops an import. The English text goes to the log.
 #[expect(clippy::needless_pass_by_value, reason = "used as `map_err(phone_error)`")]
 pub(crate) fn phone_error(error: PhoneError) -> KhoError {
-    log::warn!("iPhone import: {error}");
+    log::warn!("Phone import: {error}");
     KhoError::Message(match &error {
-        PhoneError::Timeout(seconds) => format!("iPhone không phản hồi sau {seconds} giây"),
+        PhoneError::Timeout(seconds) => format!("Điện thoại không phản hồi sau {seconds} giây"),
         PhoneError::InsufficientSpace { needed, free, .. } => format!(
             "Không đủ dung lượng trống ở thư mục đích: cần {}, còn {}",
             gigabytes(*needed),
@@ -229,7 +229,7 @@ mod tests {
         }
         assert_eq!(
             phone_error(PhoneError::Timeout(30)).to_string(),
-            "iPhone không phản hồi sau 30 giây"
+            "Điện thoại không phản hồi sau 30 giây"
         );
         let space = phone_error(PhoneError::InsufficientSpace {
             destination: PathBuf::from("/library"),
@@ -257,7 +257,7 @@ mod tests {
         let status = ImportStatus::from(&crate_status);
         assert_eq!((status.done, status.total), (2, 2));
         assert_eq!(status.errors[0], "IMG_2.HEIC: không có quyền ghi vào thư mục đích");
-        assert!(status.errors[1].starts_with("IPhone đang khoá") || status.errors[1].starts_with("iPhone"));
+        assert!(status.errors[1].starts_with("Điện thoại đang khoá"));
         let json = serde_json::to_value(&status).unwrap();
         assert_eq!(json["doneBytes"], 0);
         assert!(json["errors"][0].is_string() && json["lastImportId"].is_null());

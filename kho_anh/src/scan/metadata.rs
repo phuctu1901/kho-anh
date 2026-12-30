@@ -35,6 +35,7 @@ pub struct FileMeta {
     pub lat: Option<f64>,
     pub lon: Option<f64>,
     pub duration_ms: Option<i64>,
+    pub motion_photo: bool,
 }
 
 pub fn read(path: &Path, kind: AssetKind, size: u64, relative_folder: &Path, mtime_nanos: i64) -> FileMeta {
@@ -88,10 +89,12 @@ fn read_image(path: &Path, size: u64) -> (FileMeta, Option<String>) {
         ..FileMeta::default()
     };
     let Some(exif) = exif else {
+        meta.motion_photo = super::motion::has_embedded_video(path, size, bytes.as_deref(), None);
         return (meta, None);
     };
     meta.make = clean_text(exif.make());
     meta.model = clean_text(exif.model());
+    meta.motion_photo = super::motion::has_embedded_video(path, size, bytes.as_deref(), meta.make.as_deref());
     meta.lens = match exif.get("LensModel") {
         Some(Value::Ascii(text)) => clean_text(Some(text)),
         _ => None,

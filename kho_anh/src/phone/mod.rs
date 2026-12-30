@@ -73,9 +73,9 @@ impl PhoneImport {
     }
 
     fn source(&self) -> KhoResult<&SharedPhoneSource> {
-        self.source
-            .get()
-            .ok_or_else(|| KhoError::Message("Không tìm được iPhone: trình duyệt thiết bị chưa khởi động".to_string()))
+        self.source.get().ok_or_else(|| {
+            KhoError::Message("Không tìm được điện thoại: trình duyệt thiết bị chưa khởi động".to_string())
+        })
     }
 
     pub fn devices(&self) -> KhoResult<Vec<PhoneDevice>> {
@@ -201,7 +201,7 @@ impl Library {
         let spawned = std::thread::Builder::new()
             .name("kho-import".to_string())
             .spawn(move || {
-                let _activity = crate::activity::Activity::begin("Importing photos from an iPhone");
+                let _activity = crate::activity::Activity::begin("Importing photos from a phone");
                 library.run_import(&device_id, &target);
             });
         if let Err(e) = spawned {

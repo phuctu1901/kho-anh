@@ -93,7 +93,7 @@
           {:else}
             <GroupsPage tool="duplicates" />
           {/if}
-        {:else if section === 'iphone'}
+        {:else if section === 'phone' || section === 'iphone'}
           <IPhonePage />
         {:else if section === 'backup'}
           <BackupPage />

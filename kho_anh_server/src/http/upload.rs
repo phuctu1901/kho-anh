@@ -109,6 +109,8 @@ pub(crate) struct Received {
     pub(crate) staged: StagedFile,
     /// File name of the multipart part; the `filename` field overrides it.
     pub(crate) part_name: Option<String>,
+    /// MIME type of the multipart part, used when an Android `content://` URI carries no file extension.
+    pub(crate) part_mime: Option<String>,
     pub(crate) size: u64,
     pub(crate) sha1: [u8; 20],
     pub(crate) blake3: String,
@@ -165,6 +167,7 @@ async fn receive_file(
     expected_bytes: Option<u64>,
 ) -> Result<Received, ApiError> {
     let part_name = field.file_name().map(str::to_string);
+    let part_mime = field.content_type().map(str::to_string);
     let staged = StagedFile {
         path: staging.join(format!("{}.part", uuid::Uuid::new_v4().simple())),
     };
@@ -210,6 +213,7 @@ async fn receive_file(
     Ok(Received {
         staged,
         part_name,
+        part_mime,
         size,
         sha1: sha1.finalize().into(),
         blake3: blake3.finalize().to_hex().to_string(),
@@ -312,7 +316,7 @@ async fn handle(
             "Checksum mismatch: the file was damaged in transit",
         ));
     }
-    let fields = commit::UploadFields::parse(&fields, received.part_name.as_deref())?;
+    let fields = commit::UploadFields::parse(&fields, received.part_name.as_deref(), received.part_mime.as_deref())?;
     if fields.declared_size.is_some_and(|size| size != received.size) {
         return Err(ApiError::bad_request("Size mismatch: the file was cut in transit"));
     }

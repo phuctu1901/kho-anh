@@ -6,7 +6,7 @@ use objc2::{Message, rc::Retained};
 use objc2_image_capture_core::ICCameraFile;
 
 use super::convert::item_from_file;
-use crate::{DeviceItem, ItemKind};
+use crate::{DeviceItem, ItemKind, folders::is_allowed_folder_path};
 
 #[derive(Default)]
 pub(super) struct Catalog {
@@ -37,6 +37,10 @@ impl Catalog {
 
     /// Lists the file and the companions the device attaches to it (the video of a Live Photo, `.AAE`, RAW).
     pub(super) fn add(&mut self, next_id: &mut u64, file: &ICCameraFile) {
+        let probe = item_from_file(0, file);
+        if !is_allowed_folder_path(&probe.folder) {
+            return;
+        }
         let id = self.register(next_id, file);
         // SAFETY: plain property reads on a live file object, on the main thread.
         let (sidecars, raw) = unsafe { (file.sidecarFiles(), file.pairedRawImage()) };

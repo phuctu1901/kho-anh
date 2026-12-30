@@ -1,8 +1,8 @@
-//! Imports photos and videos from an iPhone connected by USB into the Kho Ảnh library, through Apple's
-//! `ImageCaptureCore` (the framework behind Image Capture.app). No app is needed on the phone, and nothing on the
-//! phone is ever deleted, changed or written.
+//! Imports photos and videos from an iPhone or Android phone connected by USB into the Kho Ảnh library, through
+//! Apple's `ImageCaptureCore` and pure-Rust USB MTP on macOS, or Windows Portable Devices (WPD) on Windows. No app
+//! is needed on the phone, and nothing on the phone is ever deleted, changed or written.
 //!
-//! - Device layer: [`PhoneSource`] is the seam; on macOS [`ImageCaptureSource`] implements it. Its threading
+//! - Device layer: [`PhoneSource`] is the seam; [`ImageCaptureSource`] implements it. Its threading
 //!   rules are in the [`ImageCaptureSource`] docs.
 //! - Planning: [`plan_import`] decides from metadata what is new, asking the caller's [`LibraryIndex`].
 //! - Engine: [`Importer`] downloads, verifies, hashes and places files under `<destination>/<YYYY>/<MM>/`,
@@ -14,6 +14,7 @@ mod dates;
 mod device;
 mod engine;
 mod error;
+mod folders;
 mod fsutil;
 mod group;
 mod journal;
@@ -21,6 +22,7 @@ mod library;
 #[cfg(target_os = "macos")]
 mod macos;
 mod model;
+mod mtp;
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
 mod other_os;
 mod plan;

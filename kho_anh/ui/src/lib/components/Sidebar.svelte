@@ -65,7 +65,7 @@
     { id: 'cleanup/broken', label: t.nav.broken, icon: mdiImageBrokenVariant, active: mdiImageBroken, badge: 'broken' },
     { id: 'cleanup/organize', label: t.nav.organize, icon: mdiFolderMoveOutline, active: mdiFolderMove, badge: 'organize' },
     { divider: '' },
-    { id: 'iphone', label: t.nav.iphone, icon: mdiCellphone, active: mdiCellphoneArrowDown },
+    { id: 'phone', label: t.nav.iphone, icon: mdiCellphone, active: mdiCellphoneArrowDown, also: ['iphone'] },
     { id: 'backup', label: t.nav.backup, icon: mdiCloudLockOutline, active: mdiCloudLock },
     { id: 'settings', label: t.nav.settings, icon: mdiCogOutline, active: mdiCog },
   ];

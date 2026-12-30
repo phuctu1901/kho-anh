@@ -24,7 +24,7 @@ pub(super) fn device_id(device: &ICDevice) -> String {
 
 pub(super) fn device_name(device: &ICDevice) -> String {
     // SAFETY: plain property read on a live device object, on the main thread.
-    text(unsafe { device.name() }).unwrap_or_else(|| "iPhone".to_string())
+    text(unsafe { device.name() }).unwrap_or_else(|| "Điện thoại".to_string())
 }
 
 pub(super) fn describe_error(error: &NSError) -> String {

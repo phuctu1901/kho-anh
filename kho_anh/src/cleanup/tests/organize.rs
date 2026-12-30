@@ -338,7 +338,10 @@ fn nothing_else_touches_the_library_while_it_is_organized() {
     library.start_ml();
     assert!(!library.ml.is_running());
     let error = library.start_import("phone".to_string(), None).unwrap_err().to_string();
-    assert!(error.contains("iPhone") || error.contains("sắp xếp"), "{error}");
+    assert!(
+        error.contains("điện thoại") || error.contains("iPhone") || error.contains("sắp xếp"),
+        "{error}"
+    );
     assert!(!library.phone.is_running());
     library.organize_plan(&options(OrganizeLayout::Year, true)).unwrap();
     let error = library.organize_apply().unwrap_err().to_string();

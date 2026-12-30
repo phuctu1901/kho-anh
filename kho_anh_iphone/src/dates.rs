@@ -17,6 +17,8 @@ pub const TAKEN_AT_FORMAT: &str = "%Y-%m-%dT%H:%M:%S";
 pub const UNDATED_FOLDER: &str = "undated";
 /// Camera clocks never set write 0000 or the 1904/1970 epochs.
 const MIN_YEAR: i32 = 1971;
+/// File-name dates are heuristic; reject small 4-digit numbers before 1990.
+const MIN_GUESSED_YEAR: i32 = 1990;
 /// EXIF of a HEIC may sit anywhere in the file, so images up to this size are read whole.
 const MAX_EXIF_READ: u64 = 128 * 1024 * 1024;
 
@@ -80,6 +82,112 @@ pub(crate) fn exif_capture_date(path: &Path) -> Option<NaiveDateTime> {
         .ok()
         .flatten()?;
     parse_exif_text(&exif.date_time_original()?)
+}
+
+/// Capture date guessed from Android and camera file names (`IMG_20240519_143210.jpg`, `VID_20240519_143210.mp4`,
+/// `PXL_20240519_073210123.MP.jpg`, `Screenshot_2024-05-19-14-32-10-123.png`, `IMG-20240519-WA0001.jpg`, or
+/// 13-digit epoch milliseconds `1716103930123.jpg`) when MTP/WPD omits device timestamps.
+pub(crate) fn file_name_capture_date(name: &str) -> Option<NaiveDateTime> {
+    let stem = crate::model::split_name(name).0;
+    parse_ymd_in_name(stem).or_else(|| parse_millis_in_name(stem))
+}
+
+fn parse_ymd_in_name(text: &str) -> Option<NaiveDateTime> {
+    let bytes = text.as_bytes();
+    let max_year = Local::now().year() + 1;
+    for start in 0..bytes.len() {
+        if start > 0 && bytes.get(start - 1).is_some_and(u8::is_ascii_digit) {
+            continue;
+        }
+        let Some((year, pos)) = read_digits(bytes, start, 4) else {
+            continue;
+        };
+        let Ok(year_i32) = i32::try_from(year) else {
+            continue;
+        };
+        if !(MIN_GUESSED_YEAR..=max_year).contains(&year_i32) {
+            continue;
+        }
+        let pos = skip_sep(bytes, pos, b"-_.");
+        let Some((month, pos)) = read_digits(bytes, pos, 2) else {
+            continue;
+        };
+        let pos = skip_sep(bytes, pos, b"-_.");
+        let Some((day, after_date)) = read_digits(bytes, pos, 2) else {
+            continue;
+        };
+        let Some(date) = NaiveDate::from_ymd_opt(year_i32, month, day) else {
+            continue;
+        };
+        if let Some((time, after_time)) = read_hms(bytes, after_date)
+            && !bytes.get(after_time).is_some_and(u8::is_ascii_digit)
+        {
+            return Some(date.and_time(time));
+        }
+        if !bytes.get(after_date).is_some_and(u8::is_ascii_digit) {
+            return Some(date.and_time(NaiveTime::MIN));
+        }
+    }
+    None
+}
+
+fn read_hms(bytes: &[u8], pos: usize) -> Option<(NaiveTime, usize)> {
+    let pos = skip_sep(bytes, pos, b"-_. T");
+    let (hour, pos) = read_digits(bytes, pos, 2)?;
+    let pos = skip_sep(bytes, pos, b"-_.:");
+    let (minute, pos) = read_digits(bytes, pos, 2)?;
+    let pos = skip_sep(bytes, pos, b"-_.:");
+    let (second, mut pos) = read_digits(bytes, pos, 2)?;
+    let time = NaiveTime::from_hms_opt(hour, minute, second)?;
+    // Optional subseconds on Pixel/GCam (`PXL_20240519_073210123`) or Android screenshots (`...-14-32-10-123`).
+    let mut frac = 0;
+    while frac < 6 && bytes.get(pos).is_some_and(u8::is_ascii_digit) {
+        pos += 1;
+        frac += 1;
+    }
+    Some((time, pos))
+}
+
+fn read_digits(bytes: &[u8], start: usize, len: usize) -> Option<(u32, usize)> {
+    let slice = bytes.get(start..start + len)?;
+    if !slice.iter().all(u8::is_ascii_digit) {
+        return None;
+    }
+    let value = std::str::from_utf8(slice).ok()?.parse::<u32>().ok()?;
+    Some((value, start + len))
+}
+
+fn skip_sep(bytes: &[u8], pos: usize, allowed: &[u8]) -> usize {
+    if bytes.get(pos).is_some_and(|b| allowed.contains(b)) {
+        pos + 1
+    } else {
+        pos
+    }
+}
+
+fn parse_millis_in_name(text: &str) -> Option<NaiveDateTime> {
+    let bytes = text.as_bytes();
+    let max_year = Local::now().year() + 1;
+    for start in 0..bytes.len() {
+        if start > 0 && bytes.get(start - 1).is_some_and(u8::is_ascii_digit) {
+            continue;
+        }
+        let Some(slice) = bytes.get(start..start + 13) else {
+            break;
+        };
+        if !slice.iter().all(u8::is_ascii_digit) || bytes.get(start + 13).is_some_and(u8::is_ascii_digit) {
+            continue;
+        }
+        let Ok(millis) = std::str::from_utf8(slice).ok()?.parse::<i64>() else {
+            continue;
+        };
+        if let Some(local) = Local.timestamp_millis_opt(millis).single().map(|dt| dt.naive_local())
+            && (MIN_GUESSED_YEAR..=max_year).contains(&local.year())
+        {
+            return Some(local);
+        }
+    }
+    None
 }
 
 #[cfg(test)]
@@ -165,5 +273,31 @@ mod tests {
         let plain = folder.path().join("b.mov");
         std::fs::write(&plain, b"not an image").unwrap();
         assert_eq!(exif_capture_date(&plain), None);
+    }
+
+    #[test]
+    fn android_and_pixel_file_names_yield_capture_dates() {
+        assert_eq!(
+            file_name_capture_date("IMG_20240519_143210.jpg"),
+            Some(date("2024-05-19T14:32:10"))
+        );
+        assert_eq!(
+            file_name_capture_date("VID_20240519_143210.mp4"),
+            Some(date("2024-05-19T14:32:10"))
+        );
+        assert_eq!(
+            file_name_capture_date("PXL_20240519_073210123.MP.jpg"),
+            Some(date("2024-05-19T07:32:10"))
+        );
+        assert_eq!(
+            file_name_capture_date("Screenshot_2024-05-19-14-32-10-456_com.zing.zalo.jpg"),
+            Some(date("2024-05-19T14:32:10"))
+        );
+        assert_eq!(
+            file_name_capture_date("IMG-20240519-WA0001.jpg"),
+            Some(date("2024-05-19T00:00:00"))
+        );
+        assert!(file_name_capture_date("1639471234567.jpg").is_some_and(|d| d.year() == 2021));
+        assert_eq!(file_name_capture_date("IMG_0001.HEIC"), None);
     }
 }

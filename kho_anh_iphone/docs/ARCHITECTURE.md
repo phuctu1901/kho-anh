@@ -1,16 +1,19 @@
 # kho_anh_iphone architecture
 
-Copies new photos and videos from an iPhone on a USB cable into `<destination>/<YYYY>/<MM>/`, through
-`ImageCaptureCore`. The phone is only ever read: the crate has no code path that deletes, renames, uploads or
-changes anything on it, and every download passes `ICDeleteAfterSuccessfulDownload = false` explicitly.
+Copies new photos and videos from an iPhone or Android phone on a USB cable into `<destination>/<YYYY>/<MM>/`,
+through `ImageCaptureCore` and pure-Rust USB MTP on macOS or Windows Portable Devices (WPD) on Windows. The phone
+is only ever read: the crate has no code path that deletes, renames, uploads or changes anything on it, and every
+download passes `ICDeleteAfterSuccessfulDownload = false` / read-only MTP `Get*` / WPD `GENERIC_READ` explicitly.
 
 ## Modules
 
 | File | Role |
 |------|------|
 | `device.rs` | `PhoneSource`: the trait between the engine and a device (list devices, list items, download one) |
-| `macos/` | `ImageCaptureSource` on macOS (`ImageCaptureCore`) |
+| `macos/` | `ImageCaptureSource` on macOS (`ImageCaptureCore` for iPhones/PTP, delegating `mtp:*` ids to `mtp/`) |
+| `mtp/` | Pure-Rust ISO 15740 USB MTP client (`nusb`) for Android "File transfer" mode on macOS |
 | `windows/` | `ImageCaptureSource` on Windows (WPD COM, read-only `GENERIC_READ`, skips `WPDBusEnum` drives) |
+| `folders.rs` | Shared Android/MTP folder filter: skips `Android/data`, `.thumbnails`, hidden dirs and `.nomedia` |
 | `other_os.rs` | "not supported" stand-in for other platforms |
 | `model.rs` | Plain data; `PhoneDevice`, `ImportPlan`, `ImportStatus`, `ImportRecord` serialize as the API contract |
 | `library.rs` | `LibraryIndex`: the caller's "do we have this?" lookups; `MemoryLibraryIndex` |

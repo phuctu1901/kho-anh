@@ -25,6 +25,8 @@ pub(super) struct DeviceRecord {
     pub(super) items: Vec<DeviceItem>,
     /// Bumped on every sign of life, so waiters can tell a slow device from a silent one.
     pub(super) activity: u64,
+    /// USB location ID reported by `ImageCaptureCore`, so the MTP scanner skips devices PTP already owns.
+    pub(super) usb_location_id: u32,
 }
 
 pub(super) enum DownloadEvent {

@@ -131,6 +131,9 @@ pub fn parse_range(header: &str, size: u64) -> Option<(u64, u64)> {
 }
 
 fn original(library: &Library, id: i64, range: Option<&str>) -> Response<Vec<u8>> {
+    if let Some(asset_id) = (id < 0).then(|| id.checked_neg()).flatten() {
+        return embedded_motion_video(library, asset_id, range);
+    }
     let Ok(file) = library.db.asset_file(id) else {
         return status(StatusCode::NOT_FOUND);
     };
@@ -140,7 +143,32 @@ fn original(library: &Library, id: i64, range: Option<&str>) -> Response<Vec<u8>
         return status(StatusCode::NOT_FOUND);
     };
     let size = handle.metadata().map_or(0, |m| m.len());
-    let mime = content_type(path);
+    serve_slice(&mut handle, &file.path, 0, size, content_type(path), range)
+}
+
+fn embedded_motion_video(library: &Library, asset_id: i64, range: Option<&str>) -> Response<Vec<u8>> {
+    let Ok(file) = library.db.asset_file(asset_id) else {
+        return status(StatusCode::NOT_FOUND);
+    };
+    library.priority.interactive();
+    let path = Path::new(&file.path);
+    let Some((base_offset, size)) = crate::scan::motion::locate(path) else {
+        return status(StatusCode::NOT_FOUND);
+    };
+    let Ok(mut handle) = File::open(path) else {
+        return status(StatusCode::NOT_FOUND);
+    };
+    serve_slice(&mut handle, &file.path, base_offset, size, "video/mp4", range)
+}
+
+fn serve_slice(
+    handle: &mut File,
+    label: &str,
+    base_offset: u64,
+    size: u64,
+    mime: &'static str,
+    range: Option<&str>,
+) -> Response<Vec<u8>> {
     let range = match range.map(|header| parse_range(header, size)) {
         Some(Some(range)) => Some(range),
         Some(None) => {
@@ -156,10 +184,10 @@ fn original(library: &Library, id: i64, range: Option<&str>) -> Response<Vec<u8>
     let length = if size == 0 { 0 } else { end - start + 1 };
     let mut body = Vec::with_capacity(length as usize);
     let read = handle
-        .seek(SeekFrom::Start(start))
+        .seek(SeekFrom::Start(base_offset.saturating_add(start)))
         .and_then(|_| handle.by_ref().take(length).read_to_end(&mut body));
     if let Err(e) = read {
-        log::warn!("Cannot read {}: {e}", file.path);
+        log::warn!("Cannot read {label}: {e}");
         return status(StatusCode::INTERNAL_SERVER_ERROR);
     }
     let response = match range {

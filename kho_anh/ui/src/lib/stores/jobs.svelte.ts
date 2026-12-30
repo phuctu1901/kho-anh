@@ -88,7 +88,7 @@ class Jobs {
         stage: t.phone.stage[imp.stage],
         fraction: imp.totalBytes > 0 ? ratio(imp.doneBytes, imp.totalBytes) : ratio(imp.done, imp.total),
         detail: imp.total > 0 ? t.phone.progress(imp.done, imp.total) : '',
-        path: '/iphone',
+        path: '/phone',
         caution: t.phone.keepConnected,
       });
     }
@@ -102,7 +102,7 @@ class Jobs {
         stage: receiving.active > 0 ? t.wifi.receiving : t.wifi.indexing,
         fraction: null,
         detail: t.wifi.receivedCount(receiving.stored),
-        path: '/iphone',
+        path: '/phone',
       });
     }
 

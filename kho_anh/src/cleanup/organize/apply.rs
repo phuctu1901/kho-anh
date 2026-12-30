@@ -191,7 +191,7 @@ impl Library {
         if self.running.load(Ordering::Acquire) {
             Some("Đang quét thư viện, hãy đợi quét xong rồi sắp xếp")
         } else if self.phone.is_running() {
-            Some("Đang nhập ảnh từ iPhone, hãy đợi nhập xong rồi sắp xếp")
+            Some("Đang nhập ảnh từ điện thoại, hãy đợi nhập xong rồi sắp xếp")
         } else if self.wifi.receiving() {
             Some("Điện thoại đang gửi ảnh qua Wi-Fi, hãy đợi xong rồi sắp xếp")
         } else if self.backup.is_running() {

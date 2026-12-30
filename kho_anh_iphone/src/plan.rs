@@ -6,7 +6,7 @@ use chrono::NaiveDateTime;
 
 use crate::{
     DeviceItem, ImportPlan, ItemKind, LibraryIndex, PhoneError,
-    dates::{dated_folder, format_taken_at, local_from_unix},
+    dates::{dated_folder, file_name_capture_date, format_taken_at, local_from_unix},
     group::{group_items, primary},
     journal::ImportedBefore,
 };
@@ -122,7 +122,10 @@ struct Planner<'a> {
 }
 
 fn device_date(item: &DeviceItem) -> Option<NaiveDateTime> {
-    item.created.or(item.modified).and_then(local_from_unix)
+    item.created
+        .or(item.modified)
+        .and_then(local_from_unix)
+        .or_else(|| file_name_capture_date(&item.name))
 }
 
 impl Planner<'_> {
