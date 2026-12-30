@@ -1,209 +1,144 @@
-<div align="center"><img src="https://github.com/user-attachments/assets/f5e4b290-d001-4cf4-9f52-dab65a30e441" alt="krokiet_logo" width="600" /></div>
-     
-**Krokiet** ((IPA: [ˈkrɔcɛt]), "croquette" in Polish) new generation GUI frontend, simple, multiplatform, fast and free app to remove unnecessary files from your computer.
+<div align="center">
+  <img src="kho_anh/icons/128x128@2x.png" alt="Kho Ảnh" width="96" height="96" />
+  <h1>Kho Ảnh</h1>
+  <p><strong>Thư viện ảnh và video gia đình chạy 100% ngoại tuyến trên Windows &amp; macOS — giao diện dòng thời gian kiểu Immich, không cần máy chủ.</strong></p>
+  <p>
+    <a href="https://khoanh.1labs.space">Trang chủ &amp; Demo tương tác</a> ·
+    <a href="https://khoanh.1labs.space/downloads/KhoAnh-Setup-0.1.0-x64-full-ai.exe">Tải bộ cài Windows Full AI (.exe)</a> ·
+    <a href="https://app.1labs.space/s/351ba5c4977d2c47e456a724b3e947d4b75fb1ec535e164d">1Labs Software Hub</a> ·
+    <a href="https://github.com/phuctu1901/kho-anh/releases">Phát hành</a>
+  </p>
+</div>
 
+---
 
-<div align="center"><img src="https://user-images.githubusercontent.com/41945903/102616149-66490400-4137-11eb-9cd6-813b2b070834.png" alt="czkawka_logo" width="600" /></div>
+> **English summary:** **Kho Ảnh** (*"Photo Store"*) is a local-first, serverless desktop photo and video library for Windows 10/11 and macOS built with **Rust, Tauri 2, Svelte 5, SQLite, and ONNX Runtime (DirectML / CoreML)**. It delivers an Immich-style justified timeline, Live Photo & Android Motion Photo playback, multilingual Vietnamese semantic search (`ViT-B-16-SigLIP2`), on-device face clustering (`buffalo_l`), read-only iPhone & Android USB import plus an embedded Immich-compatible Wi-Fi upload server (`:2283`), end-to-end encrypted Google Drive backup (`age` X25519), and reversible duplicate/corrupt-file cleanup powered by an enhanced `czkawka_core` engine.
 
-**Czkawka** (_tch•kav•ka_ (IPA: [ˈʧ̑kafka]), "hiccup" in Polish) older gtk4 GUI frontend, superseded by Krokiet. **Version 12.0 is the last released version** - no new binaries will be provided. New users and existing users are encouraged to switch to Krokiet.
+---
 
-<div align="center"><img src="https://github.com/user-attachments/assets/ed6dfeea-a984-49e8-a621-8d6ae521c760" alt="cedinia_logo" width="600" /></div>
+## Tổng quan giao diện
 
-**Cedinia** - Android touch friendly GUI frontend for Czkawka Core, built with Slint.
+![Tổng quan Kho Ảnh — dòng thời gian, tìm kiếm tiếng Việt trên thiết bị và chế độ ổ cứng rời ngoại tuyến](docs/screenshots/kho-anh-overview.png)
 
-## Features
+<p align="center">
+  <img src="docs/screenshots/kho-anh-map-vietnam.png" alt="Bản đồ chủ quyền Việt Nam — Hoàng Sa, Trường Sa" width="49%" />
+  <img src="docs/screenshots/kho-anh-phone-import.png" alt="Nhập ảnh iPhone & Android qua USB chỉ đọc và Wi-Fi Immich" width="49%" />
+</p>
 
-- **Written in memory-safe Rust** - almost 100% unsafe code free
-- **Amazingly fast** - due multithreading and efficient algorithms
-- **Free, Open Source without any ads**
-- **Multiplatform** - runs on Linux, Windows, macOS, FreeBSD, x86, ARM, RISC-V and even Android
-- **Cache support** - second and further scans should be much faster than the first one
-- **Easy to run, easy to compile** - minimal runtime and build dependencies, portable version available
-- **CLI frontend** - for easy automation
-- **GUI frontend** - Krokiet, built with the Slint framework
-- **Core library** - allows to reuse functionality in other apps
-- **Android app** - touch-friendly frontend for Android devices
-- **No spying** - Czkawka does not have access to the Internet, nor does it collect any user information or statistics
-- **Multilingual** - support multiple languages like Polish, English or Italian
-- **Multiple tools to use**:
-    - **Duplicates** - Finds duplicates based on file name, size or hash
-    - **Empty Folders** - Finds empty folders with the help of an advanced algorithm
-    - **Big Files** - Finds the provided number of the biggest files in given location
-    - **Empty Files** - Looks for empty files across the drive
-    - **Temporary Files** - Finds temporary files
-    - **Similar Images** - Finds images which are not exactly the same (different resolution, watermarks)
-    - **Similar Videos** - Looks for visually similar videos
-    - **Same Music** - Searches for similar music by tags or by reading content and comparing it
-    - **Invalid Symbolic Links** - Shows symbolic links which point to non-existent files/directories
-    - **Broken Files** - Finds files that are invalid or corrupted
-    - **Bad Extensions** - Lists files whose content not match with their extension
-    - **Exif Remover** - Removes Exif metadata from various file types
-    - **Video Optimizer** - Crops from static parts and converts videos to more efficient formats
-    - **Bad Names** - Finds files with names that may be not wanted (e.g., containing special characters)
+---
 
-![Krokiet](https://github.com/user-attachments/assets/3cc7ec6a-3d6a-42cb-9d33-4b0f0c547af6)
+## Vì sao có Kho Ảnh?
 
-![Czkawka](https://github.com/user-attachments/assets/b0409515-1bec-4e13-8fac-7bdfa15f5848)
+Khi ảnh và video từ nhiều đời iPhone, Android dồn về máy tính hoặc ổ SSD rời tới hàng chục nghìn tệp, người dùng gia đình thường kẹt giữa hai lựa chọn:
+- **Dựng máy chủ tự quản (như Immich):** trải nghiệm duyệt ảnh rất tốt nhưng đòi hỏi Docker, PostgreSQL, máy bật 24/7 và công bảo trì mỗi lần cập nhật breaking change.
+- **Dùng trình xem thư mục hoặc công cụ dọn tệp truyền thống:** rút ổ SSD rời ra là không xem hay tìm lại được gì; một số trình quét tệp còn báo “ảnh hỏng” oan hàng nghìn ảnh JPEG tốt của iPhone/Android do có gắn bản đồ độ sáng (MPF gain map) hoặc đuôi video Ảnh động.
 
-Changelog about each version can be found in [CHANGELOG.md](CHANGELOG.md).
+**Kho Ảnh** gộp cả hai nhu cầu — **thưởng thức kỷ niệm hàng ngày** và **bảo trì, sao lưu kho lưu trữ an toàn** — vào một ứng dụng máy tính duy nhất:
 
-New releases can be found in [Github releases](https://github.com/qarmin/czkawka/releases) and nightly builds also in [Nightly releases](https://github.com/qarmin/czkawka/releases/tag/Nightly)
+1. **Chỉ mở đọc thư mục ảnh gốc:** Kho Ảnh giữ nguyên cấu trúc thư mục sẵn có của bạn, tự theo dõi tệp mới trực tiếp (`FSEvents` trên macOS, `ReadDirectoryChangesW` trên Windows). Không một tệp nào bị xoá hay di chuyển nếu bạn không chủ động xác nhận; mọi thao tác dọn đều đi qua **Thùng rác** có hoàn tác.
+2. **Ổ SSD rời rút ra vẫn duyệt và tìm kiếm bình thường:** cơ sở dữ liệu SQLite và bộ đệm ảnh thu nhỏ nằm trên ổ máy tính. Khi ổ chứa ảnh gốc đang rút, toàn bộ dòng thời gian, khuôn mặt, album và tìm kiếm AI vẫn hoạt động với nhãn **Ngoại tuyến** rõ ràng.
+3. **AI đa ngữ chạy 100% trên máy (đóng gói sẵn Offline):**
+   - **Tìm kiếm ngữ nghĩa tiếng Việt (`ViT-B-16-SigLIP2`):** gõ tiếng Việt có dấu hoặc không dấu (*“bãi biển lúc hoàng hôn”*, *“con mèo nằm trên ghế gỗ”*, *“biên lai chuyển khoản”*), kết hợp lọc theo tên tệp, ngày chụp hoặc đời máy ảnh.
+   - **Gom nhóm khuôn mặt (`buffalo_l` SCRFD + ArcFace):** tự động gom theo từng người để đặt tên, gộp hoặc ẩn hoàn toàn ngoại tuyến.
+   - **Tăng tốc phần cứng:** chạy **DirectML GPU** trên Windows 10/11 (AMD, Intel, NVIDIA — tự tách luồng `ArcFace` CPU ổn định và tự lùi về CPU nếu máy không có GPU DirectX 12) và **CoreML** trên macOS.
+4. **Nhập ảnh iPhone & Android song song qua USB và Wi-Fi:**
+   - **Cáp USB chỉ đọc:** Windows WPD (`GENERIC_READ`, tự loại trừ ổ SSD/USB lưu trữ di động `WPDBusEnum`) và macOS (`ImageCaptureCore` cho iPhone + bộ khách USB MTP thuần Rust `nusb` cho Android, hỗ trợ video 4K `> 4 GiB`). Tự động bỏ qua `Android/data`, `.thumbnails` và tôn trọng `.nomedia`.
+   - **Đồng bộ không dây qua ứng dụng Immich chính chủ:** nhúng sẵn máy chủ tương thích giao thức Immich tại cổng `2283`; mở app Immich trên iOS/Android trỏ về địa chỉ LAN của máy tính để tự đẩy ảnh mới, Live Photo và Ảnh động về kho (đối chiếu băm `BLAKE3` chống chép trùng).
+   - **Phát trực tiếp Live Photo & Motion Photo:** ghép cặp ảnh + `.MOV` của iPhone và đọc trực tiếp luồng MP4 nhúng cuối tệp JPEG/HEIC của Samsung, Google Pixel, Xiaomi, OPPO.
+5. **Bản đồ ảnh chụp chuẩn chủ quyền Việt Nam:** gom cụm toạ độ GPS, hiển thị bản đồ tiếng Việt khẳng định rõ chủ quyền **Quần đảo Hoàng Sa (TP. Đà Nẵng)** và **Quần đảo Trường Sa (Tỉnh Khánh Hòa)** cùng lớp địa danh 18 đảo trực thuộc, có lưu đệm mảnh bản đồ để xem ngoại tuyến.
+6. **Bốn công cụ dọn dẹp & quy hoạch kho ảnh an toàn:**
+   - **Ảnh trùng tuyệt đối (`BLAKE3`)** và **Ảnh gần giống (3 mức độ khắt khe)** đặt cạnh nhau để chọn giữ tấm nét nhất.
+   - **Kiểm hỏng JPEG / HEIC chính xác:** đã loại bỏ lỗi báo hỏng giả trên ảnh iPhone có MPF gain map / Motion Photo trailer, đồng thời tự dò tìm **Bản tốt** lành lặn trong kho trước khi đề xuất dọn.
+   - **Sắp xếp thư mục theo ngày chụp (`YYYY/MM`):** trích ngày từ EXIF → tên tệp → thư mục, chép khác ổ luôn kiểm lại `BLAKE3` trước khi xoá nguồn và ghi nhật ký `.photo-organizer` để hoàn tác nguyên trạng 1 chạm.
+7. **Sao lưu Google Drive mã hóa đầu-cuối (`age` X25519):** mã hóa tệp ngay trên máy trước khi tải lên bằng OAuth client của riêng bạn (quyền hẹp `drive.file`), cất khoá trong macOS Keychain / Windows Credential Manager kèm mã khôi phục một lần, chính sách chỉ thêm (*append-only*) và không tốn băng thông tải lại khi bạn đổi tên hay sắp xếp lại thư mục trên máy.
 
-You can read more about the 12.0 release, its new features, and the issues that were fixed in the following articles:
-- English article - https://medium.com/@qarmin/krokiet-czkawka-12-0-6fa09c43c3b9
-- Polish article - https://medium.com/@qarmin/krokiet-czkawka-12-0-c5dad2116793
+---
 
-## Usage, installation, compilation, requirements, license
+## Tải về & Cài đặt (`v0.1.0`)
 
-Each tool uses different technologies, so you can find instructions for each of them in the appropriate file:
+Trang giới thiệu và tải trực tiếp (hỗ trợ tạm dừng/nối tệp `HTTP 206 Range`): **https://khoanh.1labs.space**  
+Trang phân phối tổng hợp trên 1Labs Software Hub: **https://app.1labs.space/s/351ba5c4977d2c47e456a724b3e947d4b75fb1ec535e164d**
 
-- [Krokiet GUI (Slint frontend)](krokiet/README.md)</br>
-- [Czkawka GUI (legacy GTK frontend, no longer released)](czkawka_gui/README.md)</br>
-- [Czkawka CLI](czkawka_cli/README.md)</br>
-- [Czkawka Core](czkawka_core/README.md)</br>
-- [Cedinia](cedinia/README.md)</br>
+| Gói phát hành | Nền tảng | Dung lượng | Mã băm kiểm tra `SHA-256` |
+|---|---|---|---|
+| [**`KhoAnh-Setup-0.1.0-x64-full-ai.exe`**](https://khoanh.1labs.space/downloads/KhoAnh-Setup-0.1.0-x64-full-ai.exe)<br/>Bộ cài Kho Ảnh đầy đủ (đóng gói sẵn `DirectML.dll`, `FFmpeg` và đủ 8 mô hình AI ONNX offline) | Windows 10 / 11 (x64) | `1,61 GiB`<br/>(`1.723.503.232` B) | `152e2cb658411037a615602ca527b8c4c2b57c546d8a3f8aab9dbc131118ef8b` |
+| [**`Krokiet-kho-anh-windows-x64.exe`**](https://khoanh.1labs.space/downloads/Krokiet-kho-anh-windows-x64.exe)<br/>Công cụ quét dọn tệp đa năng Krokiet bản lẻ chạy ngay (100% tiếng Việt) | Windows 10 / 11 (x64) | `62 MiB`<br/>(`65.454.592` B) | `80c2a70486438b5c2f58b3973e30864db0b545ba285f37da436aa42f55842653` |
+| [**`Krokiet-kho-anh.dmg`**](https://khoanh.1labs.space/downloads/Krokiet-kho-anh.dmg)<br/>Công cụ quét dọn tệp đa năng Krokiet bản lẻ cho macOS | macOS (Apple Silicon) | `23 MiB`<br/>(`23.712.438` B) | `c3226476cf91acf7e47f3e10749a9f6c8a32a5974e55dfc5e23887fc0ad46f83` |
 
-## Comparison to other tools
+> **Lưu ý trên Windows:** Bộ cài cài gọn vào `%LOCALAPPDATA%\Programs\Kho Ảnh` (không yêu cầu quyền Admin) và tự tạo lối tắt trên Desktop & Start Menu. Ở lần mở đầu tiên, nếu Windows SmartScreen hiện bảng *“Windows protected your PC”* (do tệp phát hành trực tiếp chưa mua chứng chỉ EV thương mại), hãy đối chiếu khớp mã `SHA-256` ở trên rồi chọn **More info → Run anyway**.
 
-In this comparison remember, that even if app have same features they may work different(e.g. one app may have more
-options to choose than other).
+---
 
-|                           |   Krokiet   |   Czkawka   | Cedinia | FSlint |     DupeGuru      |  Bleachbit  |
-|:-------------------------:|:-----------:|:-----------:|:-------:|:------:|:-----------------:|:-----------:|
-|         Language          |    Rust     |    Rust     |  Rust   | Python |   Python/Obj-C    |   Python    |
-|  Framework base language  |    Rust     |      C      |  Rust   |   C    | C/C++/Obj-C/Swift |      C      |
-|         Framework         |    Slint    |    GTK 4    |  Slint  | PyGTK2 | Qt 5 (PyQt)/Cocoa |   PyGTK3    |
-|            OS             | Lin,Mac,Win | Lin,Mac,Win | Android |  Lin   |    Lin,Mac,Win    | Lin,Mac,Win |
-|     Duplicate finder      |      ✔      |      ✔      |    ✔    |   ✔    |         ✔         |             |
-|        Empty files        |      ✔      |      ✔      |    ✔    |   ✔    |                   |             |
-|       Empty folders       |      ✔      |      ✔      |    ✔    |   ✔    |                   |             |
-|      Temporary files      |      ✔      |      ✔      |    ✔    |   ✔    |                   |      ✔      |
-|         Big files         |      ✔      |      ✔      |    ✔    |        |                   |             |
-|      Similar images       |      ✔      |      ✔      |    ✔    |        |         ✔         |             |
-|   Similar videos(audio)   |      ✔      |      ✔      |    ✔    |        |                   |             |
-|  Similar videos(frames)   |      ✔      |      ✔      |         |        |                   |             |
-|  Music duplicates(tags)   |      ✔      |      ✔      |    ✔    |        |         ✔         |             |
-| Music duplicates(content) |      ✔      |      ✔      |    ✔    |        |                   |             |
-|     Invalid symlinks      |      ✔      |      ✔      |         |   ✔    |                   |             |
-|       Broken files        |      ✔      |      ✔      |    ✔    |        |                   |             |
-| Invalid names/extensions  |      ✔      |      ✔      |    ✔    |   ✔    |                   |             |
-|       Exif cleaner        |      ✔      |             |    ✔    |        |                   |             |
-|      Video optimizer      |      ✔      |             |         |        |                   |             |
-|         Bad Names         |      ✔      |             |    ✔    |        |                   |             |
-|      Names conflict       |             |             |         |   ✔    |                   |             |
-|    Installed packages     |             |             |         |   ✔    |                   |             |
-|          Bad ID           |             |             |         |   ✔    |                   |             |
-|   Non stripped binaries   |             |             |         |   ✔    |                   |             |
-|   Redundant whitespace    |             |             |         |   ✔    |                   |             |
-|     Overwriting files     |             |             |         |   ✔    |                   |      ✔      |
-|     Portable version      |      ✔      |      ✔      |         |        |                   |      ✔      |
-|    Multiple languages     |      ✔      |      ✔      |    ✔    |   ✔    |         ✔         |      ✔      |
-|       Cache support       |      ✔      |      ✔      |    ✔    |        |         ✔         |             |
-|   In active development   |     Yes     |    No**     | Yes***  |   No   |  No<sup>*</sup>   |     Yes     |
+## Số liệu đo kiểm thực tế
 
-<p><sup>*</sup> Few small commits added recently and last version released in 2023</p> 
-<p><sup>**</sup> Czkawka GTK 12.0 was the last released version - no new binaries, packages or crates.io releases will be provided; the code is only checked to compile in CI</p>
-<p><sup>***</sup> Cedinia is an android app, video tools are not available due missing ffmpeg in Android</p>
+Đo trực tiếp trên máy tính Windows 11 Pro sử dụng GPU tích hợp **AMD Radeon 780M** qua DirectML với kho ảnh gia đình thực tế **30.193 tệp** (`136 GB`):
 
-## Other apps
+| Hạng mục | Kết quả trên DirectML GPU | Ghi chú kỹ thuật |
+|---|---|---|
+| Nạp mô hình tìm kiếm ngữ nghĩa (`ViT-B-16-SigLIP2`) | **3,55 giây** | Nạp lười khi cần, tự giải phóng RAM sau khi phân tích xong |
+| Nạp mô hình khuôn mặt (`buffalo_l`) | **0,41 giây** | SCRFD chạy DirectML GPU, ArcFace `112×112` chạy CPU đa luồng |
+| Tốc độ phân tích nội dung ảnh | **52 ms / ảnh** | Nhanh gấp **7,5 lần** CPU (`389 ms/ảnh`), độ khớp cosine `1.000000` |
+| Báo hỏng giả trên ảnh JPEG iPhone có MPF gain map | **0 / 2.587 ảnh** | Đã sửa tận gốc lỗi báo hỏng oan `2.587` ảnh tốt của bộ quét cũ |
+| Bộ nhớ RAM khi duyệt dòng thời gian thông thường | **46 – 130 MB** | Phân tích AI chạy nền trên pool giải mã riêng, không chặn tạo ảnh thu nhỏ |
 
-There are many similar applications to Czkawka on the Internet, which do some things better and some things worse:
+---
 
-### GUI
+## Kiến trúc mã nguồn (Cargo Workspace)
 
-- [DupeGuru](https://github.com/arsenetar/dupeguru) - Many options to customize
-- [FSlint](https://github.com/pixelb/fslint) - A little outdated, but still have some tools not available in Czkawka
-- [AntiDupl.NET](https://github.com/ermig1979/AntiDupl) - Shows a lot of metadata of compared images
-- [Video Duplicate Finder](https://github.com/0x90d/videoduplicatefinder) - Finds similar videos(surprising, isn't it)
+Kho mã nguồn được tổ chức thành một Cargo Workspace thống nhất (Rust Edition 2024):
 
-### CLI
+| Thư mục / Crate | Vai trò |
+|---|---|
+| `kho_anh/` | Ứng dụng Desktop chính **Kho Ảnh** (Tauri 2 + SQLite WAL + giao thức `kho://` truyền ảnh/video `Range` 206 + theo dõi thư mục trực tiếp) |
+| `kho_anh/ui/` | Giao diện người dùng **Svelte 5 + TypeScript + Vite** (100% tiếng Việt tại `src/lib/i18n/vi.ts`, hệ thống thiết kế trong `PRODUCT.md` & `DESIGN.md`) |
+| `kho_anh_ml/` | Bộ suy luận AI trên thiết bị qua ONNX Runtime (`ort`): tìm kiếm đa ngữ `ViT-B-16-SigLIP2__webli` và nhận diện/gom cụm khuôn mặt `buffalo_l` (CoreML trên macOS, DirectML + CPU trên Windows) |
+| `kho_anh_iphone/` | Nhập ảnh & video chỉ đọc qua USB từ iPhone và Android (`ImageCaptureCore` + USB MTP thuần Rust `nusb` trên macOS; WPD COM trên Windows; bộ lọc thư mục thông minh & lịch sử hoàn tác theo đợt) |
+| `kho_anh_server/` | Máy chủ HTTP nhúng tương thích giao thức Immich (`:2283`) để ứng dụng Immich trên iPhone / Android tự động sao lưu ảnh, video 4K, Live Photo và Motion Photo qua Wi-Fi nội bộ |
+| `kho_anh_backup/` | Sao lưu & khôi phục Google Drive mã hóa đầu-cuối (`age` X25519, OAuth PKCE `drive.file`, lưu khoá vào Keychain / Windows Credential Manager, tải lên nối tiếp resumable) |
+| `landing/` | Trang giới thiệu sản phẩm, bản mô phỏng giao diện tương tác và máy chủ `serve.py` hỗ trợ tải nối tiếp `HTTP 206` (đang chạy tại `https://khoanh.1labs.space`) |
+| `czkawka_core/` | Lõi quét đa luồng Rust (kế thừa từ Czkawka và mở rộng thêm: sửa giải mã JPEG MPF/Motion Photo, kiểm hỏng HEIC thuần Rust, ghép đôi ảnh hỏng với *Bản tốt*, công cụ *Sắp xếp thư mục theo ngày chụp* có kiểm `BLAKE3` & nhật ký hoàn tác) |
+| `krokiet/` | Công cụ dọn dẹp tệp đa năng giao diện Slint bản độc lập — đã Việt hoá 100% và bổ sung thẻ *Sắp xếp ảnh* |
 
-Due to limited time, the biggest emphasis is on the GUI version so if you are looking for really good and feature-packed
-console apps, then take a look at these:
+---
 
-- [Fclones](https://github.com/pkolaczk/fclones) - One of the fastest tools to find duplicates; it is written also in
-  Rust
-- [Rmlint](https://github.com/sahib/rmlint) - Nice console interface and also is feature packed
-- [RdFind](https://github.com/pauldreik/rdfind) - Fast, but written in C++ ¯\\\_(ツ)\_/¯
+## Tự biên dịch từ mã nguồn
 
+### Yêu cầu môi trường
+- **Rust** toolchain mới nhất (hỗ trợ Edition 2024)
+- **Node.js 22+** và **pnpm** (cho giao diện `kho_anh/ui`)
+- **macOS 13+** (Xcode Command Line Tools) hoặc **Windows 10/11 x64** (MSVC Build Tools + WebView2; đóng gói bộ cài cần Inno Setup 6)
 
-## Projects using Czkawka
+### Chạy phát triển & đóng gói trên macOS
+```bash
+# Cài đặt gói giao diện và kiểm tra kiểu TypeScript / Svelte
+pnpm --dir kho_anh/ui install
+pnpm --dir kho_anh/ui check
 
-Czkawka exposes its common functionality through a crate called **`czkawka_core`**, which can be reused by other projects.
+# Chạy thử giao diện với dữ liệu giả lập (không cần thư viện ảnh thật)
+pnpm --dir kho_anh/ui dev   # mở http://localhost:1420/?fixture
 
-It is written in Rust and is used by all Czkawka frontends (`czkawka_gui`, `czkawka_cli`, `krokiet`, `cedinia`).
+# Đóng gói ứng dụng Kho Ảnh.app cho macOS
+cd kho_anh && cargo tauri build
+```
 
-It is also used by external projects, such as:
+### Đóng gói bản đầy đủ AI trên Windows 10/11 (PowerShell)
+> **Quan trọng:** Khi biên dịch `kho_anh.exe` độc lập ngoài `cargo tauri build`, bắt buộc bật `--features kho_anh/custom-protocol` để nhúng `kho_anh/ui/dist` vào tệp thực thi. Kịch bản `build_windows.ps1` đã tự động hoá toàn bộ quy trình này:
 
-- **Czkawka Tauri** - https://github.com/shixinhuang99/czkawka-tauri - A Tauri-based GUI frontend for Czkawka.
-- **page-dewarp** - https://github.com/lmmx/page-dewarp - A library for dewarping document images using a cubic sheet model.
+```powershell
+# Biên dịch kho_anh.exe (DirectML + custom-protocol), gom DirectML.dll, FFmpeg, 8 mô hình ONNX
+# và đóng gói ra dist\KhoAnh-Setup-0.1.0-x64-full-ai.exe qua Inno Setup 6:
+powershell -ExecutionPolicy Bypass -File kho_anh\windows\build_windows.ps1 -BundleModels -ModelsSource "C:\duong-dan-models-onnx"
+```
 
-Bindings are also available for:
+### Chạy kiểm thử
+```bash
+cargo test -p kho_anh -p kho_anh_ml -p kho_anh_iphone -p kho_anh_backup -p kho_anh_server
+```
 
-- **Python** - https://pypi.org/project/czkawka/
+---
 
-Some projects work as wrappers around `czkawka_cli`. Without directly depending on `czkawka_core`, they allow simple scanning and retrieving results in JSON format:
+## Giấy phép & Ghi công nguồn gốc
 
-- **Schluckauf** - https://github.com/fadykuzman/schluckauf
-
-## Thanks
-
-Big thanks to Pádraig Brady, creator of fantastic FSlint, because without his work I wouldn't create this tool.
-
-Thanks also to all the people who contributed to the project in every possible way
-
-Also, I really appreciate work of people that create crates on which Czkawka is based and for that I try to report bugs to make it even better.
-
-## How to help?
-
-- **Creating issues** - Mainly related to bugs, oddly behaving functionality, etc. As you can see from the issue tracker, there are plenty of ideas for new features, but most of them are either difficult to implement or not aligned with the vision of the project, which evolves slightly over time.
-- **Creating pull requests** - Bug fixes are of course very welcome. Regarding new features, it is best to consult with me before implementing them to confirm they align with the project vision. A POC implemented in Rust as external script/project would be useful, especially for more complex features, to ensure there are no technical limitations.
-- **Updating translations** - The project uses the Crowdin platform, where translations can be created and updated. In the case of a new release and missing translations, I use machine translation, which is often inaccurate, so updating translations is highly appreciated.
-- **Creating packages for various platforms** - Due to the difficulties related to adding and maintaining support for each new platform, such as learning package formats like deb or rpm, creating installers and packages, I decided to mainly focus on providing prebuilt binaries. However, having the project available in distribution repositories or in projects such as Chocolatey, Homebrew or Winget would be beneficial for users who prefer centralized repositories.
-- **Creating articles, videos, tutorials, etc.** - Any material that helps people better understand this program and its capabilities is welcome.
-- **Recommending it to friends, family, coworkers, etc.** - This is probably the simplest way to help the project become even more popular, which gives me motivation to continue developing the program. Here are a few example ways to naturally mention this program in a regular conversation:
-
-**S** - Someone  
-**Y** - You  
-
-### Situation 1:
-
-- **S** - Hey Anon, I have a lot of junk on my disk, what should I do?
-- **Y** - Download Krokiet/Czkawka. They are completely free and works on almost every system.
-- **S** - Thanks man!
-
-### Situation 2:
-
-- **S** - I am so thirsty...
-- **Y** - Have you heard about Krokiet/Czkawka?
-- **S** - Wait, what?
-- **Y** - Krokiet and Czkawka, in case you did not know, let you clean unnecessary files from your disk. They are completely free...
-- **S** - That is nice, but I am thirsty...
-- **Y** - ...they work on Windows, Linux and macOS, and some people even port them to FreeBSD and Android...
-
-
-## AI Policy
-The vast majority of the code in this project was written by me (qarmin) without using AI. However, as AI tools have improved and can significantly simplify development and reduce boilerplate, I see no reason to forbid their use. I have also added a AGENTS.md file to the repo to make it easier to provide AI tools with context about the project’s style and code structure.
-
-That said, every pull request, whether created with AI or not, must meet proper quality standards. The author must be able to clearly explain what the code does, without relying on AI for that explanation. I manually review every PR and test each change, so the risk of incorrect code slipping through is low. Still, to avoid wasting time, please refrain from submitting AI Slop PRs.
-
-## Officially Supported Projects
-Only this repository, [prebuild-binaries](https://github.com/qarmin/czkawka/releases), projects on [crates.io](https://crates.io/crates/czkawka_cli) and [flathub](https://flathub.org/apps/com.github.qarmin.czkawka) are directly maintained by me.  
-
-Czkawka does not have an official website, so do not trust any sites that claim to be the official one.  
-
-If you use packages from unofficial sources, make sure they are safe.
-
-## License
-
-The entire code in this repository is licensed under the [MIT](https://mit-license.org/) license.
-
-All images and audio files are licensed under the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) license.
-
-The Czkawka GTK GUI and CLI applications are licensed under the [MIT](https://mit-license.org/) license, while the Krokiet and Cedinia(due Slint license requirements) are licensed under the [GPL-3.0-only](https://www.gnu.org/licenses/gpl-3.0.en.html) license.
-
-## Donations
-
-If you are using the app, I would appreciate a donation for its further development, which can be
-done [here](https://github.com/sponsors/qarmin).
-
+- **Kho Ảnh** (`kho_anh`, `kho_anh_ml`, `kho_anh_iphone`, `kho_anh_backup`, `kho_anh_server`, `landing`) được phát hành theo giấy phép **MIT**.
+- Dự án được xây dựng dựa trên và mở rộng lõi quét tệp đa luồng `czkawka_core` (**MIT**) cùng công cụ lẻ `krokiet` (**GPL-3.0-only**) từ dự án gốc [Czkawka / Krokiet](https://github.com/qarmin/czkawka) của tác giả **Rafał Mikrut (`@qarmin`)** — xin trân trọng ghi công tác giả và cộng đồng đóng góp upstream.
+- Biểu tượng kế thừa trong các công cụ Czkawka/Krokiet gốc tuân theo [CC BY 4.0](LICENSE_CC_BY_4_ICONS).

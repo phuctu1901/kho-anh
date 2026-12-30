@@ -1,47 +1,27 @@
 ---
-name: Bug report
-about: Create a report to help us improve app
+name: Báo lỗi (Bug report)
+about: Báo lỗi gặp phải khi sử dụng Kho Ảnh trên Windows hoặc macOS
 title: ''
 labels: bug
 assignees: ''
-
 ---
 
-**Bug Description**
+**Mô tả lỗi**
+<!-- Mô tả ngắn gọn lỗi bạn gặp phải, hành vi mong đợi và hành vi thực tế. -->
 
-**Steps to reproduce:**
-<!-- Please describe what you expected to see and what you saw instead. Also include screenshots or screencasts if needed. -->
+**Các bước tái hiện**
+1. 
+2. 
+3. 
 
-**Terminal output** (optional):
+**Ảnh chụp màn hình / Nhật ký (nếu có)**
+<!-- Nhật ký ứng dụng nằm tại:
+- Windows: %LOCALAPPDATA%\vn.khoanh.app\logs\ hoặc %LOCALAPPDATA%\Qarmin\Czkawka\cache\
+- macOS: ~/Library/Caches/pl.Qarmin.Czkawka/kho_anh.log
+Tuyệt đối không đính kèm khoá khôi phục sao lưu hoặc ảnh cá nhân nhạy cảm. -->
 
-```
-<!--
-Add terminal output only if needed - if there are some errors or warnings or you have performance/freeze issues.  
-Very helpful in this situation will be logs from czkawka run with RUST_LOG environment variable set e.g. 
-`RUST_LOG=debug ./czkawka` or `flatpak run --env=RUST_LOG=debug com.github.qarmin.czkawka` if you use flatpak, which will print more detailed info about executed function.
--->
-
-<details>
-<summary>Debug log</summary>
-
-# UNCOMMENT DETAILS AND PUT LOGS HERE
-
-</details>
-```
-
-**System**
-
-<!-- OS and Czkawka/Krokiet version and other OS info - you can copy it from the logs if you run the app from a terminal or locate the log files manually
-(Linux: `/home/username/.cache/czkawka`,
-macOS: `/Users/Username/Library/Caches/pl.Qarmin.Czkawka`,
-Windows: `C:\Users\Username\AppData\Local\Qarmin\Czkawka\cache`).
-Note: the exact path depends on the installation method(you can open config/cache path from gui). -->
-<!-- Example of logs: -->
-<!-- Krokiet version: 12.0.2, debug mode, rust 1.94.1 (2025-06-23), os Ubuntu 25.4.0 (x86_64 64-bit), 24 cpu/threads, features(0): [], app cpu version: x86-64-v3 (AVX2) or x86-64-v4 (AVX-512), os cpu version: x86-64-v4 (AVX-512) -->
-<!-- Config folder set to "/home/rafal/.config/czkawka" and cache folder set to "/home/rafal/.cache/czkawka" -->
-
-- Czkawka/Krokiet version: <!--  e.g. 12.0.2 cli/gui -->
-- OS version: <!--  e.g. Ubuntu 22.04, Windows 11, Mac 15.1 ARM -->
-- Installation method: <!-- e.g. github binaries, flatpak, msys2 -->
-
-<!-- If you use flatpak, please include the result of `flatpak info com.github.qarmin.czkawka`. -->
+**Môi trường máy tính**
+- Phiên bản Kho Ảnh: <!-- ví dụ: v0.1.0 (Full AI Windows) hoặc bản tự build -->
+- Hệ điều hành: <!-- ví dụ: Windows 11 24H2 x64, macOS 15 Apple Silicon -->
+- Card đồ hoạ (GPU): <!-- ví dụ: AMD Radeon 780M, Intel Iris Xe, NVIDIA RTX 3060, Apple M1 Pro -->
+- Nơi lưu thư viện ảnh: <!-- ví dụ: Ổ SSD trong máy (NTFS/APFS) hoặc ổ cứng rời (exFAT) -->

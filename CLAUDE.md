@@ -1,55 +1,39 @@
-# Czkawka
+# Kho Ảnh (`phuctu1901/kho-anh`)
 
-Cargo workspace (edition 2024) of a file cleaner with many scanning tools: duplicates, similar images/videos/music, empty files and folders, broken files, bad names/extensions, big files, EXIF remover, video optimizer, disk usage. Everything (code, comments, docs, commits) is in **English**.
+Cargo workspace (Rust edition 2024) for **Kho Ảnh** — an offline-first desktop photo and video library for Windows 10/11 and macOS (Immich-style timeline, on-device Vietnamese AI search & face clustering, iPhone & Android USB/Wi-Fi import, end-to-end encrypted Google Drive backup, and reversible duplicate/broken-file cleanup built on an enhanced fork of `czkawka_core`).
 
-| Crate | Role |
-|-------|------|
-| `czkawka_core` | scanning engine shared by all frontends, no UI |
-| `czkawka_cli` | command-line frontend |
-| `krokiet` | primary desktop GUI (Slint) |
-| `cedinia` | Android / mobile GUI (Slint) |
-| `czkawka_gui` | old GTK4 GUI, maintenance mode only |
-| `misc/` | Python helper scripts (translations, checks), managed with `uv` |
+## Workspace layout
 
-Each crate has its own `CLAUDE.md` (short) and `docs/ARCHITECTURE.md` (details).
+| Crate / Folder | Role |
+|----------------|------|
+| `kho_anh` | Main Tauri 2 desktop app (`Kho Ảnh`): SQLite index, `kho://` custom media/tile protocol (`Range` 206), live folder watcher (`FSEvents` / `ReadDirectoryChangesW`), background thumbnail + AI jobs, cleanup orchestration |
+| `kho_anh/ui` | Svelte 5 + TypeScript + Vite frontend. All user-facing strings are Vietnamese in `src/lib/i18n/vi.ts`. Read `kho_anh/ui/PRODUCT.md` and `kho_anh/ui/DESIGN.md` before changing any UI |
+| `kho_anh_ml` | On-device ONNX Runtime (`ort`) inference: `ViT-B-16-SigLIP2__webli` multilingual semantic search + `buffalo_l` face detection/recognition (`coreml` on macOS, `directml` + CPU ArcFace on Windows) |
+| `kho_anh_iphone` | Read-only USB photo/video import for iPhone & Android (`ImageCaptureCore` + pure-Rust `nusb` MTP on macOS; WPD COM on Windows with external SSD filtering), smart folder filter, per-batch undo |
+| `kho_anh_server` | Embedded Immich-compatible HTTP server (`:2283`) so the official iOS/Android Immich app backs up photos, Live Photos, and Android Motion Photos over LAN Wi-Fi |
+| `kho_anh_backup` | End-to-end encrypted (`age` X25519) append-only Google Drive backup (`drive.file` scope, OS Keychain / Windows Credential Manager, resumable upload) |
+| `landing` | Vietnamese static product page, interactive UI simulator, and `serve.py` (`Range` 206 `.exe` server), deployed at `https://khoanh.1labs.space` |
+| `czkawka_core` | Shared multithreaded Rust scanning engine (upstream fork enhanced with JPEG MPF/Motion Photo tolerance, pure-Rust HEIC validation, broken-to-good copy pairing, and reversible `organize` / `organize-undo` by EXIF date) |
+| `krokiet` | Standalone Slint file-cleaner GUI (100% Vietnamese translation + photo organizer tab) |
+| `czkawka_cli`, `cedinia`, `czkawka_gui` | Upstream CLI / Android / legacy GTK crates kept in workspace compatibility |
 
-## Non-negotiable goals
+## Non-negotiable engineering rules
 
-1. **Performance first**: rayon parallelism, efficient algorithms, no needless allocations or copies in hot paths.
-2. **Minimal non-Rust dependencies**: prefer pure-Rust crates; a native library only behind an optional Cargo feature so the default build stays pure Rust.
+1. **Safety of user photos first**: Never modify, move, or delete original files silently. Library watching and USB phone import are strictly read-only; cleanup actions move items through reversible Trash; cross-volume organize verifies `BLAKE3` before removing the source and writes `.photo-organizer/journal-*.jsonl`.
+2. **Git & commits**:
+   - Main development branch is `kho-anh` (`origin` = `https://github.com/phuctu1901/kho-anh.git`, `upstream` = `https://github.com/qarmin/czkawka.git`).
+   - Use standard **Conventional Commits** in English (e.g. `feat(kho-anh): ...`, `fix(kho-anh): ...`). Do **NOT** use upstream's `[AI] ` commit prefix unless preparing a PR specifically targeting `upstream`.
+3. **Standalone Windows Tauri builds**:
+   - Whenever building `kho_anh` via `cargo build` outside `cargo tauri build` (such as in `kho_anh/windows/build_windows.ps1`), always pass `--features kho_anh/custom-protocol` after `pnpm --dir kho_anh/ui build` so `kho_anh.exe` embeds `ui/dist` instead of pointing WebView2 at `http://localhost:1420`.
+4. **UI & Vietnamese language**:
+   - UI text is 100% calm, plain Vietnamese in `kho_anh/ui/src/lib/i18n/vi.ts`; code, comments, and commits stay in English.
+   - Follow `kho_anh/ui/PRODUCT.md` and `kho_anh/ui/DESIGN.md` (no fake data in production builds; synthetic fixture lives only in `kho_anh/ui/src/dev/` for `?fixture`).
+   - Map views (`kho_anh/src/tiles.rs`, `kho_anh/ui/src/lib/map/sovereignty.ts`) must always preserve Vietnam territorial sovereignty labels for **Hoàng Sa** and **Trường Sa**.
 
-## Git rules
+## Common commands
 
-- Every commit created by an AI starts its title with `[AI] ` (e.g. `[AI] Fix crash when scanning empty directories`). Every MR/PR opened by an AI has `[AI] ` at the start of both title and description.
-- Start a branch from the latest `origin/master` (`git fetch origin`, `git switch -c <name> origin/master`). Never stack it on another unmerged PR/MR branch; if a change depends on one, say so and ask.
-- Never edit `CHANGELOG.md` automatically; the author maintains it by hand.
-
-## Quality gate
-
-After any coding task run `just fix` and resolve everything it reports; it must pass before an MR. It replaces fancy dashes with `-`, formats and type-checks the Python in `misc/`, runs `misc/run_checks.sh` (unused slint imports, translations, callbacks, settings properties), formats Rust (`cargo +nightly fmt`, `cargo fmt`) and runs `cargo clippy --fix --all-features --all-targets`. Output on stderr or a non-zero exit means the code is not ready. `just clip` additionally checks the `--no-default-features --features winit_software` build.
-
-Code style (formatting, lints, error handling, performance hints): `docs/CODE_STYLE.md`. Clippy is `pedantic` + `nursery`; suppress locally only with `#[expect(lint, reason = "...")]`.
-
-## i18n
-
-Fluent `.ftl` files, English is the source. Edit only `i18n/en/*.ftl` (`krokiet.ftl`, `cedinia.ftl`, `czkawka_core.ftl`); other languages are managed in Crowdin and overwritten on `just unpack_translations`. Macros: `flk!` (krokiet), `flc!` (cedinia and core).
-
-## Slint conventions
-
-Enums instead of strings for fixed UI states; application state in `global` blocks accessed via `app.global::<Name>()`; off-screen `Text` elements to measure translated label widths (see `LeftSidePanel`).
-
-## Useful commands
-
-`just run krokiet`, `just runr krokiet` (fast_release), `just fix`, `just e2e`, `just screens` (dark and light screenshots to `tmp/screens`), `just translate`, `just android` / `just androidr`. Build profiles: `release`, `fast_release` (quick iteration), `rdebug` (profiling), `fastest` (benchmarks), `fastci`.
-
-## Docs
-
-- `README.md` what the project is, installation, links.
-- `CHANGELOG.md` release notes (hand maintained).
-- `instructions/` published user manuals (`INSTRUCTION*.md`, `FAQ.md`, `TRANSLATIONS.md`); update when behaviour changes.
-- `docs/ARCHITECTURE.md` workspace split and data flow; read before changing the structure.
-- `docs/CODE_STYLE.md` Rust style, lints, error handling, auto-vectorization and performance hints; read before writing code.
-- `docs/DECISIONS.md` design decisions, non-goals, open questions; read before changing the design.
-- `docs/TODO.md` what is missing or to verify; update in the same commit as the work.
-- `<crate>/docs/ARCHITECTURE.md` per-crate details, linked from each crate's `CLAUDE.md`.
-- `misc/` helper scripts (`ruff`, `pyrefly`, config in `misc/pyproject.toml`).
+- Frontend typecheck & build: `pnpm --dir kho_anh/ui check && pnpm --dir kho_anh/ui build`
+- Frontend dev with synthetic fixture: `pnpm --dir kho_anh/ui dev` (`http://localhost:1420/?fixture`)
+- Rust tests for Kho Ảnh crates: `cargo test -p kho_anh -p kho_anh_ml -p kho_anh_iphone -p kho_anh_backup -p kho_anh_server`
+- Clippy check: `cargo clippy -p kho_anh -p kho_anh_ml -p kho_anh_iphone -p kho_anh_backup -p kho_anh_server --all-targets -- -D warnings`
+- Windows full-AI installer packaging: `powershell -ExecutionPolicy Bypass -File kho_anh\windows\build_windows.ps1 -BundleModels`
