@@ -8,7 +8,7 @@ const DOWNLOAD_CONFIG = {
     'https://github.com/phuctu1901/czkawka-kho-anh/releases/latest/download/KhoAnh-Setup-0.1.0-x64-full-ai.exe',
   windowsInstallerFallbackSize: '1,61 GiB',
   windowsInstallerFallbackSha256:
-    '3fd44f1a3c37e9bb7f339b66ae3ef52cbfa86dc445277c97e5597f29b209c7b5',
+    'c792ff04f561824219ff6068fcd7214ad920062a9331216f0834413b5da2a465',
   krokietFilename: 'Krokiet-kho-anh-windows-x64.exe',
   krokietLocalUrl: '/downloads/Krokiet-kho-anh-windows-x64.exe',
   TODO_MACOS_DMG_URL: '',
