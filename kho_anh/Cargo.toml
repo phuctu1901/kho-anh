@@ -15,6 +15,11 @@ path = "src/lib.rs"
 name = "kho_anh"
 path = "src/main.rs"
 
+[features]
+# Required for standalone release binaries built outside `cargo tauri build` so Tauri embeds `ui/dist`
+# instead of pointing WebView at `devUrl` (`http://localhost:1420`).
+custom-protocol = ["tauri/custom-protocol"]
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 

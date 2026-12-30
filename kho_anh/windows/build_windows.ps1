@@ -52,8 +52,11 @@ if (-not $SkipTests) {
 Write-Host "==> Building release binaries (kho_anh.exe + krokiet.exe)..."
 Push-Location $RepoRoot
 try {
-    Invoke-Checked "cargo build --release" {
-        cargo build --release -p kho_anh -p krokiet
+    Invoke-Checked "cargo build kho_anh" {
+        cargo build --release -p kho_anh --features kho_anh/custom-protocol
+    }
+    Invoke-Checked "cargo build krokiet" {
+        cargo build --release -p krokiet
     }
 } finally {
     Pop-Location
