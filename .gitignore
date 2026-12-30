@@ -24,6 +24,8 @@ perf.data
 perf.data.old
 krokiet/ui/test.slint
 *.html
+!kho_anh/ui/index.html
+!landing/*.html
 misc/*/*.lock
 misc/*/target/
 misc/*/.idea

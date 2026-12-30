@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kho Ảnh — Thư viện ảnh gia đình chạy trên máy tính Windows &amp; macOS</title>
+  <meta name="description" content="Xem dòng thời gian như Immich, tìm ảnh bằng câu tiếng Việt với AI DirectML trên máy, nhập iPhone &amp; Android qua USB/Wi-Fi và dọn ảnh trùng an toàn không cần máy chủ." />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('kho-anh-landing.theme');
+        var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      } catch (_) {}
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#tai-ve">Chuyển thẳng tới phần tải bộ cài Windows (.exe)</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="Kho Ảnh — Đầu trang">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M14,6L10.25,11L13.1,14.8L11.5,16C9.81,13.75 7,10 7,10L1,18H23L14,6Z" />
+          </svg>
+        </span>
+        <span>Kho Ảnh</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Điều hướng chính">
+        <a href="#van-de">Vấn đề &amp; Giải pháp</a>
+        <a href="#tinh-nang">Tính năng</a>
+        <a href="#kiem-chung">Số liệu đo thật</a>
+        <a href="#tai-ve">Tải về (.exe)</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="icon-btn" id="theme-toggle" aria-label="Đổi giao diện Sáng hoặc Tối" title="Đổi giao diện Sáng / Tối">
+          <svg id="icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M17.75,4.09L15.22,6.03L16.13,9.09L13.5,7.28L10.87,9.09L11.78,6.03L9.25,4.09L12.44,4L13.5,1L14.56,4L17.75,4.09M21.25,11L19.61,12.25L20.2,14.23L18.5,13.06L16.8,14.23L17.39,12.25L15.75,11L17.81,10.95L18.5,9L19.19,10.95L21.25,11M18.97,15.95C19.8,15.87 20.69,17.05 20.16,17.8C19.84,18.25 19.5,18.67 19.08,19.07C15.17,23 8.84,23 4.94,19.07C1.03,15.17 1.03,8.83 4.94,4.93C5.34,4.53 5.76,4.17 6.21,3.85C6.96,3.32 8.14,4.21 8.06,5.04C7.79,7.9 8.75,10.87 10.95,13.06C13.14,15.26 16.1,16.22 18.97,15.95Z" />
+          </svg>
+        </button>
+        <a class="btn btn-primary" href="/downloads/KhoAnh-Setup-0.1.0-x64-full-ai.exe" data-download-main download>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M5,20H19V18H5M19,9H15V3H9V9H5L12,16L19,9Z" />
+          </svg>
+          <span>Tải cho Windows</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- FIRST VIEWPORT: Thesis + Direct .exe Download + Live Interactive Kho Anh Window -->
+    <section class="hero" aria-labelledby="hero-heading">
+      <div class="container hero-grid">
+        <div class="hero-head">
+          <div>
+            <h1 id="hero-heading">Trải nghiệm xem ảnh như Immich, chạy thẳng trên máy tính của bạn — không cần máy chủ.</h1>
+            <p class="hero-lead">
+              Kho Ảnh đọc trực tiếp thư mục ảnh có sẵn trên ổ cứng hoặc ổ SSD rời, gom nhóm khuôn mặt và tìm ảnh bằng câu tiếng Việt hoàn toàn bằng GPU trên máy. Trọn bộ 8 mô hình AI đã đóng gói sẵn trong một tệp cài đặt duy nhất.
+            </p>
+          </div>
+
+          <div class="hero-cta-panel" aria-label="Tải nhanh cho Windows">
+            <div class="cta-row">
+              <a class="btn btn-primary btn-lg" id="hero-download-btn" href="/downloads/KhoAnh-Setup-0.1.0-x64-full-ai.exe" data-download-main download>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M3,12V6.75L9,5.43V11.91L3,12M20,3V11.75L10,11.9V5.21L20,3M3,13L9,13.09V19.9L3,18.75V13M20,13.25V22L10,20.09V13.1L20,13.25Z" />
+                </svg>
+                <span>Tải bộ cài Windows (.exe)</span>
+              </a>
+              <a class="btn btn-lg" href="#tai-ve">Chi tiết gói cài</a>
+            </div>
+
+            <div class="meta-strip num">
+              <span class="pill pill-ok" id="release-status-pill">Sẵn sàng tải trực tiếp</span>
+              <span>Phiên bản <strong id="release-version">0.1.0</strong> · Windows 10/11 64-bit</span>
+              <span>Dung lượng <strong id="release-size">1,61 GiB</strong> (đủ AI offline)</span>
+            </div>
+
+            <div class="hash-bar" title="Mã kiểm tra toàn vẹn SHA-256 của KhoAnh-Setup-0.1.0-x64-full-ai.exe">
+              <span class="mono hash-value">SHA-256: <span id="hero-sha256">3fd44f1a3c37e9bb7f339b66ae3ef52cbfa86dc445277c97e5597f29b209c7b5</span></span>
+              <button type="button" class="copy-btn" data-copy-target="hero-sha256">Sao chép</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive App Workbench -->
+        <div class="workbench-wrap" aria-label="Bản mô phỏng tương tác giao diện Kho Ảnh">
+          <div class="workbench-controls">
+            <div class="prompt-chips" role="group" aria-label="Thử tìm kiếm tiếng Việt bằng AI">
+              <span class="prompt-label">Thử tìm bằng chữ:</span>
+              <button type="button" class="chip" data-query="" aria-pressed="true">Tất cả ảnh</button>
+              <button type="button" class="chip" data-query="bãi biển lúc hoàng hôn" aria-pressed="false">“bãi biển lúc hoàng hôn”</button>
+              <button type="button" class="chip" data-query="cắm trại rừng thông" aria-pressed="false">“cắm trại rừng thông”</button>
+              <button type="button" class="chip" data-query="sinh nhật gia đình" aria-pressed="false">“sinh nhật gia đình”</button>
+              <button type="button" class="chip" data-query="biên lai chuyển khoản" aria-pressed="false">“biên lai chuyển khoản”</button>
+            </div>
+
+            <button type="button" class="drive-toggle" id="drive-toggle" aria-pressed="false">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M6,2H18A2,2 0 0,1 20,4V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V4A2,2 0 0,1 6,2M12,4A6,6 0 0,0 6,10C6,13.31 8.69,16 12.1,16L11.22,13.77C10.95,13.29 11.11,12.68 11.59,12.4L12.45,11.9C12.93,11.63 13.54,11.79 13.82,12.27L15.74,14.69C17.12,13.59 18,11.9 18,10A6,6 0 0,0 12,4M12,9A1,1 0 0,1 13,10A1,1 0 0,1 12,11A1,1 0 0,1 11,10A1,1 0 0,1 12,9M7,18A1,1 0 0,0 6,19A1,1 0 0,0 7,20A1,1 0 0,0 8,19A1,1 0 0,0 7,18M12.09,13.27L14.58,19.58L17.17,18.08L12.95,12.77L12.09,13.27Z" />
+              </svg>
+              <span>Mô phỏng rút ổ SSD rời</span>
+            </button>
+          </div>
+
+          <div class="app-window">
+            <div class="win-titlebar" aria-hidden="true">
+              <div class="win-title-left">
+                <span class="win-mini-icon">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M14,6L10.25,11L13.1,14.8L11.5,16C9.81,13.75 7,10 7,10L1,18H23L14,6Z" />
+                  </svg>
+                </span>
+                <span>Kho Ảnh — D:\Ảnh (Windows 11 · DirectML GPU)</span>
+              </div>
+              <div class="win-caption-btns">
+                <span>—</span>
+                <span>□</span>
+                <span>✕</span>
+              </div>
+            </div>
+
+            <div class="app-topbar">
+              <div class="app-brand">
+                <span class="app-brand-box" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M14,6L10.25,11L13.1,14.8L11.5,16C9.81,13.75 7,10 7,10L1,18H23L14,6Z" />
+                  </svg>
+                </span>
+                <span>Kho Ảnh</span>
+              </div>
+
+              <div class="app-search">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z" />
+                </svg>
+                <input
+                  type="search"
+                  id="demo-search-input"
+                  placeholder="Tìm ảnh của bạn: mô tả, tên máy ảnh, ngày chụp…"
+                  aria-label="Ô tìm kiếm thử trong cửa sổ mô phỏng Kho Ảnh"
+                />
+                <button type="button" class="app-clear-btn" id="demo-search-clear" aria-label="Xoá từ khoá tìm kiếm" hidden>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z" />
+                  </svg>
+                </button>
+              </div>
+
+              <div class="app-topbar-meta">
+                <span class="pill pill-primary num" id="demo-selection-pill" hidden>Đã chọn 0 ảnh</span>
+                <span class="pill num">AI trên máy: Sẵn sàng</span>
+              </div>
+            </div>
+
+            <div class="app-body">
+              <aside class="app-sidebar" aria-label="Thanh bên mô phỏng Kho Ảnh">
+                <div class="app-nav-group">
+                  <button type="button" class="app-nav-btn" data-demo-view="photos" aria-current="true">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path d="M22,16V4A2,2 0 0,0 20,2H8A2,2 0 0,0 6,4V16A2,2 0 0,0 8,18H20A2,2 0 0,0 22,16M11,12L13.03,14.71L16,11L20,16H8M2,6V20A2,2 0 0,0 4,22H18V20H4V6" />
+                    </svg>
+                    <span>Ảnh</span>
+                  </button>
+                  <button type="button" class="app-nav-btn" data-demo-view="people" aria-current="false">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path d="M16,13C15.71,13 15.38,13 15.03,13.05C16.19,13.89 17,15 17,16.5V19H23V16.5C23,14.17 18.33,13 16,13M8,13C5.67,13 1,14.17 1,16.5V19H15V16.5C15,14.17 10.33,13 8,13M8,11A3,3 0 0,0 11,8A3,3 0 0,0 8,5A3,3 0 0,0 5,8A3,3 0 0,0 8,11M16,11A3,3 0 0,0 19,8A3,3 0 0,0 16,5A3,3 0 0,0 13,8A3,3 0 0,0 16,11Z" />
+                    </svg>
+                    <span>Mọi người</span>
+                    <span class="nav-count num">4</span>
+                  </button>
+
+                  <div class="app-nav-divider">Dọn dẹp</div>
+                  <button type="button" class="app-nav-btn" data-demo-view="cleanup" aria-current="false">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path d="M19,3H14.82C14.4,1.84 13.3,1 12,1C10.7,1 9.6,1.84 9.18,3H5A2,2 0 0,0 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5A2,2 0 0,0 19,3M12,3A1,1 0 0,1 13,4A1,1 0 0,1 12,5A1,1 0 0,1 11,4A1,1 0 0,1 12,3M7,7H17V5H19V19H5V5H7V7Z" />
+                    </svg>
+                    <span>Ảnh trùng &amp; hỏng</span>
+                    <span class="nav-count num">3</span>
+                  </button>
+
+                  <div class="app-nav-divider">Thiết bị</div>
+                  <button type="button" class="app-nav-btn" data-demo-view="phone" aria-current="false">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path d="M17,19H7V5H17M17,1H7C5.89,1 5,1.89 5,3V21A2,2 0 0,0 7,23H17A2,2 0 0,0 19,21V3C19,1.89 18.1,1 17,1Z" />
+                    </svg>
+                    <span>Điện thoại</span>
+                  </button>
+                </div>
+
+                <div class="app-activity num" id="demo-activity" data-offline="false">
+                  <div class="activity-head">
+                    <span id="demo-activity-title">Đang theo dõi D:\Ảnh</span>
+                    <span id="demo-activity-pct">30.193 tệp</span>
+                  </div>
+                  <div class="mini-progress" aria-hidden="true">
+                    <div class="mini-progress-fill"></div>
+                  </div>
+                  <div id="demo-activity-sub">Chỉ mục &amp; khuôn mặt đã đồng bộ</div>
+                </div>
+              </aside>
+
+              <div class="app-stage">
+                <div class="stage-header">
+                  <div>
+                    <h2 class="stage-title" id="demo-stage-title">Tháng 12, 2026</h2>
+                    <div class="stage-sub" id="demo-stage-sub">Bấm vào ảnh để chọn thử, hoặc gõ mô tả tiếng Việt vào thanh tìm kiếm</div>
+                  </div>
+                </div>
+
+                <div id="demo-stage-content"></div>
+
+                <div class="scrubber num" id="demo-scrubber" aria-label="Thanh trượt năm">
+                  <button type="button" data-year="2026" aria-current="true">2026</button>
+                  <span class="scrub-dot"></span>
+                  <button type="button" data-year="2025" aria-current="false">2025</button>
+                  <span class="scrub-dot"></span>
+                  <button type="button" data-year="2024" aria-current="false">2024</button>
+                  <span class="scrub-dot"></span>
+                  <button type="button" data-year="2023" aria-current="false">2023</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="synthetic-note">
+            <span>Khung trên mô phỏng đúng bố cục, bảng màu và hành vi của Kho Ảnh. Hình ảnh trong khung là tranh vector minh hoạ, không chứa ảnh cá nhân.</span>
+            <span class="num">Phím tắt trong app thật: <strong class="mono">/</strong> để tìm · <strong class="mono">Space</strong> phát Ảnh động</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 1: PAIN -> SOLUTION -->
+    <section class="section" id="van-de" aria-labelledby="pain-heading">
+      <div class="container">
+        <div class="section-header">
+          <h2 id="pain-heading">Giữ ba mươi nghìn bức ảnh gia đình không nên đòi hỏi bạn phải nuôi một máy chủ.</h2>
+          <p>
+            Khi ảnh chụp từ nhiều đời iPhone và Android dồn về ổ cứng rời suốt nhiều năm, ba rắc rối dưới đây luôn lặp lại — và đây là cách Kho Ảnh giải quyết dứt điểm từng việc ngay trên máy tính cá nhân.
+          </p>
+        </div>
+
+        <div class="contrast-ledger" role="region" aria-label="Đối chiếu cách quản lý ảnh quen thuộc và Kho Ảnh">
+          <div class="ledger-head" aria-hidden="true">
+            <div>Tình huống thường gặp</div>
+            <div>Cách Kho Ảnh xử lý trên máy bạn</div>
+          </div>
+
+          <div class="ledger-row">
+            <div class="ledger-cell">
+              <h3>Ổ SSD rời rút ra là mù tịt, cắm vào lại trùng một nửa</h3>
+              <p>
+                Ảnh xuất từ điện thoại, thẻ nhớ và các bản sao lưu cũ nằm rải rác khắp các thư mục. Rút ổ cứng rời khỏi laptop là không thể xem lại hay tìm ngày chụp; cắm ổ vào thì exFAT liệt kê hàng chục nghìn thư mục rất chậm.
+              </p>
+            </div>
+            <div class="ledger-cell">
+              <h3>Chỉ mục và ảnh thu nhỏ luôn sống trên ổ máy tính</h3>
+              <p>
+                Kho Ảnh lưu cơ sở dữ liệu SQLite và ảnh thu nhỏ riêng trên máy. Khi ổ SSD rời đang rút, bạn vẫn lướt dòng thời gian, tìm theo người và xem ngày chụp bình thường với nhãn <strong>Ngoại tuyến</strong> rõ ràng; cắm ổ lại mới đọc tệp gốc.
+              </p>
+            </div>
+          </div>
+
+          <div class="ledger-row">
+            <div class="ledger-cell">
+              <h3>Dựng máy chủ Immich cần Docker, Postgres và máy chạy 24/7</h3>
+              <p>
+                Immich có giao diện xem ảnh xuất sắc, nhưng để duy trì lâu dài bạn phải vận hành container, canh cập nhật breaking change và lo hỏng cơ sở dữ liệu mỗi khi mất điện hoặc đầy ổ.
+              </p>
+            </div>
+            <div class="ledger-cell">
+              <h3>Giao diện quen thuộc của Immich trong một tệp .exe duy nhất</h3>
+              <p>
+                Cài đặt trong hơn một phút mà không cần quyền Quản trị viên (Admin), không cần Docker hay dòng lệnh. Thậm chí Kho Ảnh nhúng sẵn máy chủ tương thích giao thức Immich để ứng dụng Immich trên điện thoại gửi ảnh thẳng về máy tính qua Wi-Fi.
+              </p>
+            </div>
+          </div>
+
+          <div class="ledger-row">
+            <div class="ledger-cell">
+              <h3>Công cụ dọn rác báo “ảnh hỏng” oan và xoá thẳng khỏi đĩa</h3>
+              <p>
+                Nhiều trình quét tệp truyền thống báo hỏng nhầm hàng nghìn ảnh JPEG tốt của iPhone và Android chỉ vì ảnh có gắn kèm bản đồ độ sáng (gain map MPF) hoặc đoạn video Ảnh động ở cuối tệp, dẫn tới nguy cơ xoá mất ảnh quý.
+              </p>
+            </div>
+            <div class="ledger-cell">
+              <h3>Hiểu định dạng điện thoại đời mới, không bao giờ tự ý xoá tệp</h3>
+              <p>
+                Bộ giải mã đã được hiệu chỉnh để nhận chuẩn JPEG MPF, HEIC iPhone và Motion Photo Android. Khi tìm thấy ảnh hỏng thật, Kho Ảnh tự ghép đôi với <strong>Bản tốt</strong> còn lành trong kho; mọi thao tác dọn đều đi qua Thùng rác có hoàn tác.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="arch-diagram" aria-label="Sơ đồ luồng dữ liệu an toàn của Kho Ảnh">
+          <div class="arch-flow">
+            <div class="arch-node">
+              <span class="pill">1. Nguồn ảnh gốc</span>
+              <h3>Thư mục ổ cứng, SSD rời, iPhone &amp; Android</h3>
+              <p>Kho Ảnh chỉ mở tệp ở chế độ đọc. Ảnh gốc giữ nguyên cấu trúc thư mục hiện tại của bạn, tự nhận diện tệp mới qua <span class="mono">ReadDirectoryChangesW</span>.</p>
+            </div>
+
+            <div class="arch-arrow" aria-hidden="true">
+              <span>Chỉ đọc</span>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M4,11V13H16L10.5,18.5L11.92,19.92L19.84,12L11.92,4.08L10.5,5.5L16,11H4Z" />
+              </svg>
+            </div>
+
+            <div class="arch-node arch-node-primary">
+              <span class="pill pill-primary">2. Xử lý 100% tại chỗ</span>
+              <h3>Kho Ảnh trên Windows (SQLite + DirectML GPU)</h3>
+              <p>Lập chỉ mục EXIF, phát Live Photo / Motion Photo, tìm ảnh bằng tiếng Việt (<span class="mono">SigLIP2</span>) và gom khuôn mặt (<span class="mono">buffalo_l</span>) ngay trên card đồ hoạ tích hợp.</p>
+            </div>
+
+            <div class="arch-arrow" aria-hidden="true">
+              <span>Mã hoá age</span>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M4,11V13H16L10.5,18.5L11.92,19.92L19.84,12L11.92,4.08L10.5,5.5L16,11H4Z" />
+              </svg>
+            </div>
+
+            <div class="arch-node">
+              <span class="pill pill-ok">3. Sao lưu tuỳ chọn</span>
+              <h3>Google Drive cá nhân (Mã hoá đầu-cuối X25519)</h3>
+              <p>Tệp được mã hoá trước khi rời máy lên OAuth client của riêng bạn (quyền hẹp <span class="mono">drive.file</span>), chỉ thêm không tự xoá, khôi phục bằng mã 1 lần.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: FEATURES -->
+    <section class="section section-muted" id="tinh-nang" aria-labelledby="features-heading">
+      <div class="container">
+        <div class="section-header">
+          <h2 id="features-heading">Một ứng dụng duy nhất cho cả việc thưởng thức kỷ niệm lẫn dọn dẹp kho lưu trữ.</h2>
+          <p>
+            Không phải chuyển qua lại giữa trình xem ảnh, phần mềm chép điện thoại và công cụ tìm tệp trùng. Chọn từng nhóm việc bên dưới để xem chi tiết kỹ thuật.
+          </p>
+        </div>
+
+        <div class="feature-layout">
+          <div class="feature-tabs" role="tablist" aria-label="Bốn nhóm tính năng của Kho Ảnh">
+            <button type="button" class="feature-tab" role="tab" id="ftab-browse" aria-controls="fpanel-browse" aria-selected="true">
+              <span class="feature-tab-title">Xem ảnh, Bản đồ &amp; Tìm kiếm AI</span>
+              <span class="feature-tab-sub">Dòng thời gian, Live Photo, Motion Photo, tìm câu tiếng Việt</span>
+            </button>
+            <button type="button" class="feature-tab" role="tab" id="ftab-phone" aria-controls="fpanel-phone" aria-selected="false">
+              <span class="feature-tab-title">Nhập ảnh iPhone &amp; Android</span>
+              <span class="feature-tab-sub">Cáp USB chỉ đọc (WPD) và tự gửi qua Wi-Fi bằng app Immich</span>
+            </button>
+            <button type="button" class="feature-tab" role="tab" id="ftab-cleanup" aria-controls="fpanel-cleanup" aria-selected="false">
+              <span class="feature-tab-title">Dọn trùng, Kiểm hỏng &amp; Sắp xếp</span>
+              <span class="feature-tab-sub">4 công cụ bảo trì kho ảnh có xem trước kế hoạch và hoàn tác</span>
+            </button>
+            <button type="button" class="feature-tab" role="tab" id="ftab-backup" aria-controls="fpanel-backup" aria-selected="false">
+              <span class="feature-tab-title">Sao lưu Google Drive mã hoá</span>
+              <span class="feature-tab-sub">Mã hoá age X25519 trên máy, tự giữ cả album và khuôn mặt</span>
+            </button>
+          </div>
+
+          <div class="feature-stage">
+            <div class="feature-panel" role="tabpanel" id="fpanel-browse" aria-labelledby="ftab-browse">
+              <h3>Lướt mượt hàng chục nghìn bức ảnh, tìm ra đúng khoảnh khắc bằng lời nói tự nhiên</h3>
+              <p>
+                Giao diện trình xem luôn đặt trên nền tối để màu sắc bức ảnh trung thực nhất, đi kèm bảng thông tin đầy đủ nguồn ngày chụp, ống kính, toạ độ GPS, người trong ảnh và trạng thái sao lưu.
+              </p>
+              <ul class="spec-list">
+                <li>
+                  <svg class="spec-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9,20.42L2.79,14.21L5.62,11.38L9,14.77L18.88,4.88L21.71,7.71L9,20.42Z" /></svg>
+                  <div><strong>Tìm kiếm ngữ nghĩa đa ngữ (SigLIP2):</strong> <span>Gõ tiếng Việt có dấu hoặc không dấu như <em>“con mèo nằm trên ghế gỗ”</em>, <em>“hoàng hôn ngoài biển”</em>, kết hợp tìm theo tên tệp, đời máy ảnh hoặc năm chụp.</span></div>
+                </li>
+                <li>
+                  <svg class="spec-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9,20.42L2.79,14.21L5.62,11.38L9,14.77L18.88,4.88L21.71,7.71L9,20.42Z" /></svg>
+                  <div><strong>Hỗ trợ trọn vẹn Live Photo &amp; Ảnh động Android:</strong> <span>Ghép cặp ảnh + MOV của iPhone và đọc trực tiếp luồng MP4 nhúng cuối tệp Motion Photo của Samsung, Google Pixel, Xiaomi, OPPO ngay khi rê chuột hoặc nhấn phím Space.</span></div>
+                </li>
+                <li>
+                  <svg class="spec-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9,20.42L2.79,14.21L5.62,11.38L9,14.77L18.88,4.88L21.71,7.71L9,20.42Z" /></svg>
+                  <div><strong>Nhận diện khuôn mặt &amp; Bản đồ ngoại tuyến:</strong> <span>Tự gom nhóm khuôn mặt thành từng người để đặt tên, gộp hoặc ẩn; bản đồ cụm toạ độ tự lưu đệm mảnh bản đồ để xem lại ngay cả khi mất mạng.</span></div>
+                </li>
+              </ul>
+            </div>
+
+            <div class="feature-panel" role="tabpanel" id="fpanel-phone" aria-labelledby="ftab-phone" hidden>
+              <h3>Đưa ảnh mới từ cả iPhone lẫn Android về kho mà không sợ chép trùng</h3>
+              <p>
+                Bạn có thể cắm cáp USB để chép nhanh hàng loạt video 4K dung lượng lớn, hoặc bật chế độ Wi-Fi để điện thoại tự động đẩy ảnh mới về máy tính mỗi tối khi về nhà.
+              </p>
+              <ul class="spec-list">
+                <li>
+                  <svg class="spec-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9,20.42L2.79,14.21L5.62,11.38L9,14.77L18.88,4.88L21.71,7.71L9,20.42Z" /></svg>
+                  <div><strong>Cáp USB chỉ đọc &amp; lọc thư mục thông minh:</strong> <span>Giao tiếp WPD chỉ mở quyền <span class="mono">GENERIC_READ</span> (không bao giờ xoá ảnh trên điện thoại), tự bỏ qua rác ứng dụng <span class="mono">Android/data</span>, <span class="mono">.thumbnails</span> và tôn trọng tệp <span class="mono">.nomedia</span>.</span></div>
+                </li>
+                <li>
+                  <svg class="spec-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9,20.42L2.79,14.21L5.62,11.38L9,14.77L18.88,4.88L21.71,7.71L9,20.42Z" /></svg>
+                  <div><strong>Sao lưu không dây qua ứng dụng Immich chính chủ:</strong> <span>Kho Ảnh nhúng sẵn máy chủ cổng <span class="mono">2283</span>; mở app Immich có sẵn trên App Store / Google Play, nhập địa chỉ máy tính là điện thoại tự gửi ảnh mới về và đối chiếu băm BLAKE3 chống trùng lặp.</span></div>
+                </li>
+                <li>
+                  <svg class="spec-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9,20.42L2.79,14.21L5.62,11.38L9,14.77L18.88,4.88L21.71,7.71L9,20.42Z" /></svg>
+                  <div><strong>Xem trước kế hoạch &amp; hoàn tác theo đợt nhập:</strong> <span>Kiểm tra rõ số ảnh mới, tổng dung lượng và chỗ trống trên ổ đích trước khi chép; mỗi đợt nhập đều lưu lịch sử riêng để gỡ lại dễ dàng nếu chọn nhầm thư mục.</span></div>
+                </li>
+              </ul>
+            </div>
+
+            <div class="feature-panel" role="tabpanel" id="fpanel-cleanup" aria-labelledby="ftab-cleanup" hidden>
+              <h3>Giải phóng hàng chục gigabyte ảnh trùng với kỷ luật an toàn tuyệt đối</h3>
+              <p>
+                Được phát triển trên nền lõi quét đa luồng Rust của Czkawka nhưng thiết kế lại quy trình bảo vệ tệp dành riêng cho kho ảnh gia đình.
+              </p>
+              <ul class="spec-list">
+                <li>
+                  <svg class="spec-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9,20.42L2.79,14.21L5.62,11.38L9,14.77L18.88,4.88L21.71,7.71L9,20.42Z" /></svg>
+                  <div><strong>Ảnh trùng &amp; Ảnh gần giống (3 mức độ):</strong> <span>Đối chiếu trùng byte tuyệt đối bằng BLAKE3 và băm thị giác 16×16 từ ảnh thu nhỏ (không cần đọc lại ổ SSD chậm), đặt hai bức ảnh cạnh nhau để bạn chọn giữ tấm nét nhất.</span></div>
+                </li>
+                <li>
+                  <svg class="spec-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9,20.42L2.79,14.21L5.62,11.38L9,14.77L18.88,4.88L21.71,7.71L9,20.42Z" /></svg>
+                  <div><strong>Kiểm hỏng JPEG/HEIC kèm cột “Bản tốt”:</strong> <span>Tìm các tệp bị đứt gãy dữ liệu do lỗi thẻ nhớ cũ và tự động dò trong toàn bộ thư viện xem đã có bản sao lành lặn nào cùng tên/dung lượng chưa trước khi đề xuất dọn.</span></div>
+                </li>
+                <li>
+                  <svg class="spec-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9,20.42L2.79,14.21L5.62,11.38L9,14.77L18.88,4.88L21.71,7.71L9,20.42Z" /></svg>
+                  <div><strong>Sắp xếp thư mục theo ngày chụp có hoàn tác:</strong> <span>Tự động quy hoạch ảnh lộn xộn về cấu trúc <span class="mono">YYYY/MM</span> theo ngày EXIF (chép khác ổ luôn kiểm lại BLAKE3 trước khi xoá nguồn) và ghi nhật ký <span class="mono">.photo-organizer</span> để hoàn tác nguyên trạng.</span></div>
+                </li>
+              </ul>
+            </div>
+
+            <div class="feature-panel" role="tabpanel" id="fpanel-backup" aria-labelledby="ftab-backup" hidden>
+              <h3>Phòng hộ cháy hỏng ổ cứng bằng bản sao lưu mà chỉ mình bạn giải mã được</h3>
+              <p>
+                Ngay cả khi ổ SSD rời bị hỏng cơ học, toàn bộ ảnh gốc cùng cấu trúc album, danh sách người và đánh dấu yêu thích vẫn khôi phục lại được trọn vẹn.
+              </p>
+              <ul class="spec-list">
+                <li>
+                  <svg class="spec-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9,20.42L2.79,14.21L5.62,11.38L9,14.77L18.88,4.88L21.71,7.71L9,20.42Z" /></svg>
+                  <div><strong>Mã hoá chuẩn age X25519 trước khi tải lên:</strong> <span>Khoá bí mật cất trong Windows Credential Manager và xuất ra một mã khôi phục duy nhất để bạn cất giữ; Google hay bất kỳ ai khác đều không thể xem nội dung tệp trên Drive.</span></div>
+                </li>
+                <li>
+                  <svg class="spec-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9,20.42L2.79,14.21L5.62,11.38L9,14.77L18.88,4.88L21.71,7.71L9,20.42Z" /></svg>
+                  <div><strong>Không tải lại khi đổi tên hoặc sắp xếp thư mục:</strong> <span>Khi bạn dọn dẹp hoặc quy hoạch lại thư mục ngày tháng trên máy, Kho Ảnh tự cập nhật ánh xạ đường dẫn trong sổ sao lưu mà không tốn băng thông tải lại từ đầu.</span></div>
+                </li>
+                <li>
+                  <svg class="spec-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9,20.42L2.79,14.21L5.62,11.38L9,14.77L18.88,4.88L21.71,7.71L9,20.42Z" /></svg>
+                  <div><strong>Chính sách chỉ thêm (Append-only):</strong> <span>Xoá nhầm ảnh trên máy tính cũng không làm mất bản đã cất trên Google Drive; hỗ trợ tải lên nối tiếp (resumable upload) tự chạy tiếp khi rớt mạng.</span></div>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: PROOF / REAL BENCHMARKS -->
+    <section class="section" id="kiem-chung" aria-labelledby="proof-heading">
+      <div class="container">
+        <div class="section-header">
+          <h2 id="proof-heading">Số liệu đo kiểm thực tế trên Windows 11 và thư viện hơn 30.000 tệp.</h2>
+          <p>
+            Mọi con số dưới đây được đo trực tiếp trên máy tính Windows 11 Pro chạy GPU tích hợp <span class="mono">AMD Radeon 780M</span> qua DirectML và kho ảnh cá nhân <span class="num">30.193</span> ảnh/video (<span class="num">136 GB</span>).
+          </p>
+        </div>
+
+        <div class="proof-grid">
+          <div class="benchmark-table-wrap">
+            <table class="benchmark-table num">
+              <thead>
+                <tr>
+                  <th scope="col">Hạng mục đo kiểm</th>
+                  <th scope="col">Kết quả trên Windows (DirectML)</th>
+                  <th scope="col">Đối chiếu / Ý nghĩa thực tế</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Nạp mô hình tìm kiếm AI</strong> (<span class="mono">SigLIP2</span>)</td>
+                  <td class="bench-highlight">3,55 giây</td>
+                  <td>Nạp lười khi cần; tìm bằng chữ lần đầu chỉ mất ~2,3 giây</td>
+                </tr>
+                <tr>
+                  <td><strong>Nạp mô hình khuôn mặt</strong> (<span class="mono">buffalo_l</span>)</td>
+                  <td class="bench-highlight">0,41 giây</td>
+                  <td>Tự lùi về CPU an toàn nếu máy không có GPU DirectX 12</td>
+                </tr>
+                <tr>
+                  <td><strong>Tốc độ phân tích nội dung ảnh</strong></td>
+                  <td class="bench-highlight">52 ms / ảnh</td>
+                  <td>Nhanh gấp <strong>7,5 lần</strong> CPU (389 ms/ảnh), độ khớp cosine <span class="mono">1.000000</span></td>
+                </tr>
+                <tr>
+                  <td><strong>Kiểm tra báo hỏng giả trên ảnh iPhone</strong></td>
+                  <td class="bench-highlight">0 / 2.587 báo nhầm</td>
+                  <td>Khắc phục lỗi báo hỏng oan 2.587 ảnh JPEG có dữ liệu đuôi MPF</td>
+                </tr>
+                <tr>
+                  <td><strong>Bộ nhớ RAM khi mở xem thông thường</strong></td>
+                  <td class="bench-highlight">46 – 130 MB</td>
+                  <td>Tự giải phóng bộ nhớ mô hình AI sau khi phân tích xong ảnh mới</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <aside class="proof-notes" aria-label="Cam kết minh bạch kỹ thuật">
+            <h3>Vì sao bộ cài nặng 1,61 GiB?</h3>
+            <p>
+              Thay vì phát hành một bộ cài rỗng vài chục MB rồi bắt người dùng chờ tải 1,7 GB mô hình AI từ Hugging Face (dễ đứt mạng hoặc lỗi tường lửa), bản <strong>Full AI</strong> đóng gói sẵn toàn bộ trọng số đã ghim kiểm chứng mã băm ngay bên trong.
+            </p>
+            <p>
+              Sau khi cài xong, bạn có thể đem laptop đi bất cứ đâu không có Internet mà vẫn tìm kiếm ảnh tiếng Việt, gom nhóm khuôn mặt và trích khung xem trước cho video 4K bình thường.
+            </p>
+            <div>
+              <span class="pill pill-ok">0 kết nối đám mây mặc định</span>
+              <span class="pill">Mã nguồn Rust + Tauri 2</span>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: CTA / DOWNLOAD FOR WINDOWS -->
+    <section class="section section-muted" id="tai-ve" aria-labelledby="download-heading">
+      <div class="container">
+        <div class="section-header">
+          <h2 id="download-heading">Tải Kho Ảnh cho Windows 10 &amp; Windows 11 (64-bit).</h2>
+          <p>
+            Cài đặt gọn vào thư mục người dùng, tự tạo lối tắt trên Màn hình chính (Desktop) và Start Menu, gỡ bỏ sạch sẽ qua Installed Apps của Windows bất cứ lúc nào.
+          </p>
+        </div>
+
+        <div class="download-grid">
+          <div class="download-card">
+            <div class="download-card-head">
+              <div>
+                <h3>Kho Ảnh 0.1.0 — Bản đầy đủ AI Offline</h3>
+                <div class="stage-sub num">Tệp cài đặt: <span class="mono" id="card-filename">KhoAnh-Setup-0.1.0-x64-full-ai.exe</span></div>
+              </div>
+              <span class="pill pill-primary num" id="card-size-badge">1,61 GiB · x64</span>
+            </div>
+
+            <ul class="bundled-list num" aria-label="Thành phần đóng gói bên trong bộ cài">
+              <li>
+                <span>Ứng dụng chính <strong>Kho Ảnh</strong> (<span class="mono">kho_anh.exe</span> · Tauri 2 + SQLite)</span>
+                <span class="mono">64,6 MB</span>
+              </li>
+              <li>
+                <span>Runtime tăng tốc GPU <strong>DirectML</strong> (<span class="mono">DirectML.dll</span> cho AMD / Intel / NVIDIA)</span>
+                <span class="mono">18,5 MB</span>
+              </li>
+              <li>
+                <span>Mô hình tìm kiếm tiếng Việt <strong>ViT-B-16-SigLIP2</strong> + khuôn mặt <strong>buffalo_l</strong> (8 tệp ONNX)</span>
+                <span class="mono">1,61 GB</span>
+              </li>
+              <li>
+                <span>Bộ trích khung hình &amp; thời lượng video <strong>FFmpeg / FFprobe</strong> đi kèm</span>
+                <span class="mono">333 MB (nén LZMA2)</span>
+              </li>
+            </ul>
+
+            <div class="cta-row">
+              <a class="btn btn-primary btn-lg" id="main-download-btn" href="/downloads/KhoAnh-Setup-0.1.0-x64-full-ai.exe" data-download-main download>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M5,20H19V18H5M19,9H15V3H9V9H5L12,16L19,9Z" />
+                </svg>
+                <span>Tải bộ cài Kho Ảnh cho Windows (.exe)</span>
+              </a>
+            </div>
+
+            <div class="hash-bar">
+              <span class="mono hash-value">SHA-256: <span id="card-sha256">3fd44f1a3c37e9bb7f339b66ae3ef52cbfa86dc445277c97e5597f29b209c7b5</span></span>
+              <button type="button" class="copy-btn" data-copy-target="card-sha256">Sao chép mã băm</button>
+            </div>
+
+            <div class="secondary-download">
+              <div>
+                <strong>Cần thêm công cụ quét dọn tệp đa năng Krokiet (bản lẻ)?</strong>
+                <div class="stage-sub num">Tệp chạy ngay không cần cài · 100% tiếng Việt · <span id="krokiet-size">62 MiB</span></div>
+              </div>
+              <a class="btn" id="krokiet-download-btn" href="/downloads/Krokiet-kho-anh-windows-x64.exe" download>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M5,20H19V18H5M19,9H15V3H9V9H5L12,16L19,9Z" />
+                </svg>
+                <span>Tải Krokiet (.exe)</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="steps-card">
+            <h3>Cài đặt trong 3 bước</h3>
+            <ol class="install-steps">
+              <li>
+                <strong>Tải và mở tệp <span class="mono">KhoAnh-Setup-0.1.0-x64-full-ai.exe</span>:</strong> bộ cài tự động giải nén ứng dụng cùng 8 mô hình AI vào <span class="mono">%LOCALAPPDATA%\Programs\Kho Ảnh</span> mà không đòi quyền Admin.
+              </li>
+              <li>
+                <strong>Chọn thư mục ảnh của bạn:</strong> mở <strong>Kho Ảnh</strong> từ biểu tượng trên Desktop, vào mục <strong>Cài đặt → Thư mục thư viện</strong> và thêm đường dẫn ổ chứa ảnh (ví dụ <span class="mono">D:\Ảnh</span> hoặc ổ SSD rời).
+              </li>
+              <li>
+                <strong>Để máy tự lập chỉ mục &amp; phân tích nền:</strong> ảnh sẽ hiện dần lên dòng thời gian ngay trong lúc quét; thanh tiến độ dưới góc trái luôn cho biết thời gian ước tính còn lại.
+              </li>
+            </ol>
+
+            <div class="notice-box">
+              <strong>Lưu ý về Windows SmartScreen:</strong> Vì đây là bản đóng gói phát hành trực tiếp chưa mua chứng chỉ ký số EV thương mại, ở lần mở bộ cài đầu tiên nếu Windows hiện bảng <em>“Windows protected your PC”</em>, hãy bấm <strong>More info</strong> rồi chọn <strong>Run anyway</strong> (sau khi đối chiếu khớp mã SHA-256 ở bên trái).
+            </div>
+
+            <div class="meta-strip">
+              <span><strong>Yêu cầu:</strong> Windows 10 (1903+) hoặc Windows 11 64-bit, Microsoft Edge WebView2 (có sẵn trên Windows 11), trống ~2,5 GB ổ đĩa.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Kho Ảnh</strong> · Phát triển trên nền Rust, Tauri 2 &amp; lõi Czkawka (MIT / GPL-3.0). Dữ liệu ảnh luôn thuộc về máy tính của bạn.
+      </div>
+      <div>
+        <a href="https://github.com/phuctu1901/czkawka-kho-anh" target="_blank" rel="noreferrer">Mã nguồn trên GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" data-open="false"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
