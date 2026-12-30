@@ -62,8 +62,6 @@ Trang phân phối tổng hợp trên 1Labs Software Hub: **https://app.1labs.sp
 | Gói phát hành | Nền tảng | Dung lượng | Mã băm kiểm tra `SHA-256` |
 |---|---|---|---|
 | [**`KhoAnh-Setup-0.1.0-x64-full-ai.exe`**](https://khoanh.1labs.space/downloads/KhoAnh-Setup-0.1.0-x64-full-ai.exe)<br/>Bộ cài Kho Ảnh đầy đủ (đóng gói sẵn `DirectML.dll`, `FFmpeg` và đủ 8 mô hình AI ONNX offline) | Windows 10 / 11 (x64) | `1,61 GiB`<br/>(`1.723.503.232` B) | `152e2cb658411037a615602ca527b8c4c2b57c546d8a3f8aab9dbc131118ef8b` |
-| [**`Krokiet-kho-anh-windows-x64.exe`**](https://khoanh.1labs.space/downloads/Krokiet-kho-anh-windows-x64.exe)<br/>Công cụ quét dọn tệp đa năng Krokiet bản lẻ chạy ngay (100% tiếng Việt) | Windows 10 / 11 (x64) | `62 MiB`<br/>(`65.454.592` B) | `80c2a70486438b5c2f58b3973e30864db0b545ba285f37da436aa42f55842653` |
-| [**`Krokiet-kho-anh.dmg`**](https://khoanh.1labs.space/downloads/Krokiet-kho-anh.dmg)<br/>Công cụ quét dọn tệp đa năng Krokiet bản lẻ cho macOS | macOS (Apple Silicon) | `23 MiB`<br/>(`23.712.438` B) | `c3226476cf91acf7e47f3e10749a9f6c8a32a5974e55dfc5e23887fc0ad46f83` |
 
 > **Lưu ý trên Windows:** Bộ cài cài gọn vào `%LOCALAPPDATA%\Programs\Kho Ảnh` (không yêu cầu quyền Admin) và tự tạo lối tắt trên Desktop & Start Menu. Ở lần mở đầu tiên, nếu Windows SmartScreen hiện bảng *“Windows protected your PC”* (do tệp phát hành trực tiếp chưa mua chứng chỉ EV thương mại), hãy đối chiếu khớp mã `SHA-256` ở trên rồi chọn **More info → Run anyway**.
 

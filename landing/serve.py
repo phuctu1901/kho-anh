@@ -24,8 +24,6 @@ DIST_DIR = LANDING_DIR.parent / "dist"
 
 ALLOWED_DOWNLOADS: dict[str, str] = {
     "KhoAnh-Setup-0.1.0-x64-full-ai.exe": "KhoAnh-Setup-0.1.0-x64-full-ai.exe",
-    "Krokiet-kho-anh-windows-x64.exe": "Krokiet-kho-anh-windows-x64.exe",
-    "Krokiet-kho-anh.dmg": "Krokiet-kho-anh.dmg",
 }
 
 _HASH_CACHE: dict[str, tuple[int, int, str]] = {}

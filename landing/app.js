@@ -8,9 +8,6 @@ const DOWNLOAD_CONFIG = {
   windowsInstallerFallbackSize: '1,61 GiB',
   windowsInstallerFallbackSha256:
     '152e2cb658411037a615602ca527b8c4c2b57c546d8a3f8aab9dbc131118ef8b',
-  krokietFilename: 'Krokiet-kho-anh-windows-x64.exe',
-  krokietLocalUrl: '/downloads/Krokiet-kho-anh-windows-x64.exe',
-  macosDmgUrl: '/downloads/Krokiet-kho-anh.dmg',
 };
 
 /* Vector artwork plates for the interactive Kho Anh window (synthetic demo data, zero fake photos) */
@@ -234,13 +231,6 @@ const DEMO_PEOPLE = [
         document.querySelectorAll('[data-download-main]').forEach((a) => {
           a.setAttribute('href', mainAsset.url);
         });
-      }
-      const krokiet = data.assets && data.assets[DOWNLOAD_CONFIG.krokietFilename];
-      if (krokiet && krokiet.available) {
-        const kSize = document.getElementById('krokiet-size');
-        const kBtn = document.getElementById('krokiet-download-btn');
-        if (kSize && krokiet.sizeLabel) kSize.textContent = krokiet.sizeLabel;
-        if (kBtn) kBtn.setAttribute('href', krokiet.url);
       }
     } catch (_) {
       /* Static hosting without /api/release-info falls back cleanly to embedded values */
