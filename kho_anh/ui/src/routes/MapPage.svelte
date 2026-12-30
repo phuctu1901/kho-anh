@@ -7,6 +7,7 @@
   import { t } from '../lib/i18n';
   import {
     TILE_ATTRIBUTION,
+    attachVietnamSovereignty,
     tileUrl,
     loadLeaflet,
     loadMarkerCluster,
@@ -40,8 +41,9 @@
       const { MarkerClusterGroup } = await loadMarkerCluster();
       if (cancelled) return;
       if (!map) {
-        map = L.map(container, { worldCopyJump: true, minZoom: 2 }).setView([16, 106], 5);
+        map = L.map(container, { worldCopyJump: true, minZoom: 2 }).setView([16, 108], 5);
         L.tileLayer(tileUrl(), { maxZoom: 19, attribution: TILE_ATTRIBUTION }).addTo(map);
+        attachVietnamSovereignty(L, map);
         map.attributionControl.setPrefix(false);
       }
       if (cluster) map.removeLayer(cluster);

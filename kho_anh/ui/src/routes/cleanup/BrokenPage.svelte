@@ -330,7 +330,7 @@
   }
   .notice.block {
     margin: 0 0 12px;
-    max-width: 760px;
+    width: 100%;
     align-items: center;
   }
   .notice.danger.block {

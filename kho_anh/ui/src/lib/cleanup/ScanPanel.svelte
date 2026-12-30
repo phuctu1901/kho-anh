@@ -114,7 +114,7 @@
     gap: 12px;
   }
   .scan-card {
-    max-width: 760px;
+    width: 100%;
   }
   .line {
     display: flex;
@@ -126,7 +126,7 @@
   }
   .notice {
     margin-top: 12px;
-    max-width: 760px;
+    width: 100%;
     align-items: center;
   }
   .grow {

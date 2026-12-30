@@ -429,7 +429,7 @@
   }
   .notice.block {
     margin-top: 16px;
-    max-width: 760px;
+    width: 100%;
     align-items: center;
   }
   .toolbar {

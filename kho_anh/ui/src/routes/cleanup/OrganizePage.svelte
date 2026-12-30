@@ -322,7 +322,7 @@
     margin: 0 0 12px;
   }
   .card-stack {
-    max-width: 920px;
+    width: 100%;
   }
   .safety {
     background: var(--primary-soft);

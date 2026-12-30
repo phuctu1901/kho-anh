@@ -296,7 +296,7 @@ export const vi = {
     openPhoto: 'Mở ảnh',
     closePanel: 'Đóng danh sách ảnh',
     selected: (n: number) => `${n.toLocaleString('vi-VN')} ảnh tại đây`,
-    attribution: '© Những người đóng góp OpenStreetMap',
+    attribution: 'Bản đồ Việt Nam · Hoàng Sa, Trường Sa là của Việt Nam',
   },
 
   explore: {

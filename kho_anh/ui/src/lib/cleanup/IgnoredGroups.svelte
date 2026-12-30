@@ -122,7 +122,7 @@
 <style>
   .ignored {
     margin-top: 24px;
-    max-width: 960px;
+    width: 100%;
   }
   .ignored > summary {
     display: flex;
@@ -177,7 +177,7 @@
   }
   .notice {
     margin-top: 24px;
-    max-width: 760px;
+    width: 100%;
     align-items: center;
   }
   .grow {

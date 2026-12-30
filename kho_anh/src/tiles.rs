@@ -1,5 +1,10 @@
-//! OpenStreetMap tile proxy for `kho://localhost/tile/<z>/<x>/<y>`: the webview's own requests may be refused
-//! without a proper User-Agent, and tiles cached on disk keep the map working offline.
+//! Vietnam-localized map tile proxy for `kho://localhost/tile/<z>/<x>/<y>`.
+//!
+//! Standard `tile.openstreetmap.org` raster tiles render disputed maritime boundary lines and foreign
+//! administrative names (`三沙市` / `南沙区`) over Vietnam's Hoàng Sa and Trường Sa archipelagos.
+//! This proxy fetches Vietnam-localized raster tiles (`hl=vi&gl=VN`) with an automatic clean fallback,
+//! purges any legacy `map-tiles` cache left by older builds, and caches verified PNG/JPEG tiles on disk
+//! under `map-tiles-vn` for offline browsing.
 
 use std::{
     fs,
@@ -9,15 +14,13 @@ use std::{
 
 use crate::{library::NotFound, media::MediaCache};
 
-const TILE_SERVER: &str = "https://tile.openstreetmap.org";
-/// OpenStreetMap answers a "403 Access blocked" picture (with HTTP 200) to identifiers it dislikes; one that
-/// mentioned offline use was blocked, so tiles cached under the old folder name are abandoned too.
-const USER_AGENT: &str = "kho-anh-desktop/0.1 (macOS photo library app)";
+const LEGACY_CACHE_DIR: &str = "map-tiles";
+const CACHE_DIR: &str = "map-tiles-vn";
+const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 const MAX_ZOOM: u32 = 19;
 /// Tiles older than this are fetched again when online; the old copy is served when the fetch fails.
 const REFRESH_AFTER: Duration = Duration::from_hours(720);
-/// The tile usage policy allows at most two parallel downloads.
-const DOWNLOAD_THREADS: usize = 2;
+const DOWNLOAD_THREADS: usize = 4;
 
 pub struct TileProxy {
     dir: PathBuf,
@@ -27,6 +30,10 @@ pub struct TileProxy {
 
 impl TileProxy {
     pub fn new(cache_dir: &Path) -> Result<Self, String> {
+        let legacy_dir = cache_dir.join(LEGACY_CACHE_DIR);
+        if legacy_dir.exists() {
+            let _ = fs::remove_dir_all(&legacy_dir);
+        }
         let tls = ureq::tls::TlsConfig::builder()
             .provider(ureq::tls::TlsProvider::NativeTls)
             .build();
@@ -42,7 +49,7 @@ impl TileProxy {
             .build()
             .map_err(|e| e.to_string())?;
         Ok(Self {
-            dir: cache_dir.join("map-tiles"),
+            dir: cache_dir.join(CACHE_DIR),
             agent,
             downloads,
         })
@@ -60,7 +67,7 @@ impl TileProxy {
             return Err(NotFound);
         }
         let path = self.tile_path(z, x, y);
-        let cached = MediaCache::read(&path);
+        let cached = MediaCache::read(&path).filter(|bytes| is_raster_image(bytes));
         let fresh = fs::metadata(&path)
             .and_then(|m| m.modified())
             .ok()
@@ -85,10 +92,44 @@ impl TileProxy {
         }
     }
 
-    fn download(&self, z: u32, x: u32, y: u32) -> Result<Vec<u8>, ureq::Error> {
-        let url = format!("{TILE_SERVER}/{z}/{x}/{y}.png");
-        self.agent.get(&url).call()?.body_mut().read_to_vec()
+    fn download(&self, z: u32, x: u32, y: u32) -> Result<Vec<u8>, String> {
+        let primary = primary_tile_url(z, x, y);
+        if let Ok(bytes) = self.fetch_image(&primary) {
+            return Ok(bytes);
+        }
+        let fallback = fallback_tile_url(z, x, y);
+        self.fetch_image(&fallback)
     }
+
+    fn fetch_image(&self, url: &str) -> Result<Vec<u8>, String> {
+        let bytes = self
+            .agent
+            .get(url)
+            .header("Accept-Language", "vi-VN,vi;q=0.9")
+            .call()
+            .map_err(|e| e.to_string())?
+            .body_mut()
+            .read_to_vec()
+            .map_err(|e| e.to_string())?;
+        if is_raster_image(&bytes) {
+            Ok(bytes)
+        } else {
+            Err("Tile server did not return a PNG or JPEG image".to_string())
+        }
+    }
+}
+
+fn primary_tile_url(z: u32, x: u32, y: u32) -> String {
+    let shard = (x.wrapping_add(y)) & 3;
+    format!("https://mt{shard}.google.com/vt/lyrs=m&hl=vi&gl=VN&x={x}&y={y}&z={z}")
+}
+
+fn fallback_tile_url(z: u32, x: u32, y: u32) -> String {
+    format!("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}")
+}
+
+pub fn is_raster_image(bytes: &[u8]) -> bool {
+    bytes.starts_with(b"\x89PNG\r\n\x1a\n") || bytes.starts_with(b"\xFF\xD8\xFF")
 }
 
 fn valid_tile(z: u32, x: u32, y: u32) -> bool {
@@ -105,13 +146,30 @@ pub fn parse_tile_path(z: &str, x: &str, y: &str) -> Option<(u32, u32, u32)> {
 mod tests {
     use super::*;
 
+    const MINIMAL_PNG: &[u8] = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR";
+
     #[test]
-    fn tile_coordinates() {
+    fn tile_coordinates_and_urls() {
         assert_eq!(parse_tile_path("3", "4", "5.png"), Some((3, 4, 5)));
         assert_eq!(parse_tile_path("3", "4", "x"), None);
         assert!(valid_tile(0, 0, 0));
         assert!(!valid_tile(2, 4, 0));
         assert!(!valid_tile(20, 0, 0));
+        let url = primary_tile_url(6, 51, 29);
+        assert!(url.contains("hl=vi&gl=VN"));
+        assert!(!url.contains("openstreetmap.org"));
+    }
+
+    #[test]
+    fn purges_legacy_osm_cache_folder_on_init() {
+        let dir = tempfile::tempdir().unwrap();
+        let legacy_tile = dir.path().join("map-tiles/6/51/29.png");
+        MediaCache::write(&legacy_tile, MINIMAL_PNG).unwrap();
+        assert!(legacy_tile.is_file());
+
+        let proxy = TileProxy::new(dir.path()).unwrap();
+        assert!(!dir.path().join("map-tiles").exists());
+        assert!(proxy.tile_path(6, 51, 29).starts_with(dir.path().join("map-tiles-vn")));
     }
 
     #[test]
@@ -119,9 +177,9 @@ mod tests {
     fn downloads_and_caches_a_tile() {
         let dir = tempfile::tempdir().unwrap();
         let proxy = TileProxy::new(dir.path()).unwrap();
-        let tile = proxy.tile(0, 0, 0).unwrap();
-        assert!(tile.starts_with(b"\x89PNG"));
-        assert!(proxy.tile_path(0, 0, 0).is_file());
+        let tile = proxy.tile(6, 51, 29).unwrap();
+        assert!(is_raster_image(&tile));
+        assert!(proxy.tile_path(6, 51, 29).is_file());
     }
 
     #[test]
@@ -129,8 +187,8 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let proxy = TileProxy::new(dir.path()).unwrap();
         let path = proxy.tile_path(1, 1, 0);
-        MediaCache::write(&path, b"png").unwrap();
-        assert_eq!(proxy.tile(1, 1, 0).unwrap(), b"png");
+        MediaCache::write(&path, MINIMAL_PNG).unwrap();
+        assert_eq!(proxy.tile(1, 1, 0).unwrap(), MINIMAL_PNG);
         assert_eq!(proxy.tile(1, 2, 0), Err(NotFound));
     }
 }

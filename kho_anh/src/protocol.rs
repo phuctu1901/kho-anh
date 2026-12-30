@@ -33,7 +33,7 @@ pub fn handle(library: &Library, request: &Request<Vec<u8>>) -> Response<Vec<u8>
         ["face", item] => id(item).map_or_else(not_found, |id| jpeg(library.face(id))),
         ["original", item] => id(item).map_or_else(not_found, |id| original(library, id, range)),
         ["tile", z, x, y] => {
-            tiles::parse_tile_path(z, x, y).map_or_else(not_found, |(z, x, y)| png(library.tiles.tile(z, x, y)))
+            tiles::parse_tile_path(z, x, y).map_or_else(not_found, |(z, x, y)| tile_image(library.tiles.tile(z, x, y)))
         }
         _ => not_found(),
     };
@@ -62,13 +62,20 @@ fn not_found() -> Response<Vec<u8>> {
     status(StatusCode::NOT_FOUND)
 }
 
-fn png(result: Result<Vec<u8>, NotFound>) -> Response<Vec<u8>> {
+fn tile_image(result: Result<Vec<u8>, NotFound>) -> Response<Vec<u8>> {
     match result {
-        Ok(bytes) => builder(StatusCode::OK)
-            .header(header::CONTENT_TYPE, "image/png")
-            .header(header::CACHE_CONTROL, "max-age=604800")
-            .body(bytes)
-            .unwrap_or_else(|_| status(StatusCode::INTERNAL_SERVER_ERROR)),
+        Ok(bytes) => {
+            let mime = if bytes.starts_with(b"\xFF\xD8\xFF") {
+                "image/jpeg"
+            } else {
+                "image/png"
+            };
+            builder(StatusCode::OK)
+                .header(header::CONTENT_TYPE, mime)
+                .header(header::CACHE_CONTROL, "max-age=604800")
+                .body(bytes)
+                .unwrap_or_else(|_| status(StatusCode::INTERNAL_SERVER_ERROR))
+        }
         Err(NotFound) => not_found(),
     }
 }

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { TILE_ATTRIBUTION, tileUrl, loadLeaflet } from './leaflet';
+  import { TILE_ATTRIBUTION, attachVietnamSovereignty, tileUrl, loadLeaflet } from './leaflet';
 
   let { lat, lon }: { lat: number; lon: number } = $props();
   let el: HTMLDivElement | undefined = $state();
@@ -14,6 +14,7 @@
       if (cancelled) return;
       map = L.map(container, { zoomControl: false, attributionControl: true }).setView(pos, 13);
       L.tileLayer(tileUrl(), { maxZoom: 19, attribution: TILE_ATTRIBUTION }).addTo(map);
+      attachVietnamSovereignty(L, map);
       L.circleMarker(pos, {
         radius: 8,
         color: '#fff',

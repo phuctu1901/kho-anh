@@ -117,7 +117,7 @@
     align-items: center;
     gap: 16px;
     height: 120px;
-    max-width: 420px;
+    width: 100%;
     padding: 0 28px;
     border-radius: 18px;
     background: var(--bg-muted);

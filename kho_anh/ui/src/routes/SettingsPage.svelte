@@ -343,7 +343,7 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
-    max-width: 760px;
+    width: 100%;
   }
   h2 {
     display: flex;

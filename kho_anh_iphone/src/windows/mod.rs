@@ -322,8 +322,9 @@ fn enumerate_devices() -> Result<Vec<PhoneDevice>, PhoneError> {
 
     let mut devices = Vec::new();
     for id in ids {
-        // Skip normal mounted USB mass-storage drive letters mirrored by WPDBusEnum.
-        if id.to_ascii_lowercase().contains("wpdbusenumroot") {
+        // Skip mounted USB drives, external NVMe/SATA enclosures, and SD card volumes mirrored into WPD by
+        // Windows' WPDBusEnum software bus (`SWD\WPDBUSENUM\...` on Windows 11, `WPDBusEnumRoot\...` on older builds).
+        if is_mass_storage_wpd_id(&id) {
             continue;
         }
         let name = device_name(&manager, &id);
@@ -338,6 +339,25 @@ fn enumerate_devices() -> Result<Vec<PhoneDevice>, PhoneError> {
         });
     }
     Ok(devices)
+}
+
+fn is_mass_storage_wpd_id(id: &str) -> bool {
+    let lower = id.to_ascii_lowercase();
+    [
+        "wpdbusenum",
+        "storage#volume",
+        r"storage\volume",
+        "usbstor#",
+        r"usbstor\",
+        "uaspstor#",
+        r"uaspstor\",
+        "scsi#disk",
+        r"scsi\disk",
+        "nvme#disk",
+        r"nvme\disk",
+    ]
+    .iter()
+    .any(|needle| lower.contains(needle))
 }
 
 fn device_name(manager: &IPortableDeviceManager, id: &str) -> String {
@@ -696,5 +716,27 @@ mod tests {
         let ts = parse_wpd_date("2024/05/19:14:32:10.000").unwrap();
         assert_eq!(ts, parse_wpd_date("2024-05-19T14:32:10").unwrap());
         assert_eq!(parse_wpd_date("not-a-date"), None);
+    }
+
+    #[test]
+    fn filters_out_external_disks_mirrored_by_wpdbusenum() {
+        // Windows 11 external NVMe SSD enclosure (Realtek RTL9210 / JEDIX_SSD)
+        assert!(is_mass_storage_wpd_id(
+            r"\\?\swd#wpdbusenum#{f9a9deb8-64aa-11f1-831e-2c9c5802321c}#000000000c900000#{6ac27878-a6fa-4155-ba85-f98f491d4f33}"
+        ));
+        assert!(is_mass_storage_wpd_id(
+            r"SWD\WPDBUSENUM\{F9A9DEB8-64AA-11F1-831E-2C9C5802321C}#000000000C900000"
+        ));
+        // Windows 10 legacy WPDBusEnumRoot USB flash drive
+        assert!(is_mass_storage_wpd_id(
+            r"\\?\wpdbusenumroot\umb\2&37c186b&0&storage#volume#_??_usbstor#disk&ven_sandisk#"
+        ));
+        // Real USB PTP iPhone and MTP Android phones must NOT be filtered out
+        assert!(!is_mass_storage_wpd_id(
+            r"\\?\usb#vid_05ac&pid_12a8&mi_00#6&1a2b3c4d&0&0000#{6ac27878-a6fa-4155-ba85-f98f491d4f33}"
+        ));
+        assert!(!is_mass_storage_wpd_id(
+            r"\\?\usb#vid_04e8&pid_6860&ms_comp_mtp&samsung_android#6&2b3c4d5e&0&0000#{6ac27878-a6fa-4155-ba85-f98f491d4f33}"
+        ));
     }
 }
